@@ -21,7 +21,9 @@ ALL_TARGETS := \
 	$(BIN)/detail_ref_sync \
 	$(BIN)/detail_thermal_trefi \
 	$(BIN)/detail_gpu_metal_rfm \
-	$(BIN)/detail_hot_39us_rfm
+	$(BIN)/detail_hot_39us_rfm \
+	$(BIN)/detail_perrow_prac_rfm \
+	$(BIN)/detail_multibank_dcs_rfm
 
 .PHONY: all clean
 
@@ -83,6 +85,12 @@ $(BIN)/detail_gpu_metal_rfm: src/detail_gpu_metal_rfm.m src/rfm_infra.c src/rfm_
 
 $(BIN)/detail_hot_39us_rfm: src/detail_hot_39us_rfm.c src/rfm_long_collect.c src/rfm_infra.c src/rfm_common.h | $(BIN)
 	$(CC) $(CFLAGS) src/detail_hot_39us_rfm.c src/rfm_long_collect.c src/rfm_infra.c $(LDFLAGS) -o $@
+
+$(BIN)/detail_perrow_prac_rfm: src/detail_perrow_prac_rfm.c src/rfm_infra.c src/rfm_stage0.c src/rfm_common.h | $(BIN)
+	$(CC) $(CFLAGS) src/detail_perrow_prac_rfm.c src/rfm_infra.c src/rfm_stage0.c $(LDFLAGS) -o $@
+
+$(BIN)/detail_multibank_dcs_rfm: src/detail_multibank_dcs_rfm.c src/rfm_infra.c src/rfm_stage0.c src/rfm_common.h | $(BIN)
+	$(CC) $(CFLAGS) src/detail_multibank_dcs_rfm.c src/rfm_infra.c src/rfm_stage0.c $(LDFLAGS) -o $@
 
 clean:
 	rm -rf $(BIN)

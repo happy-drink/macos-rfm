@@ -1,0 +1,64 @@
+=== Read-Only Local Configuration & Switch Audit (Mac16,12 / T8132 / macOS 15.5) ===
+[chosen]
+  firmware-version             = iBoot-11881.121.1
+  dram-type                    = LPDDR5
+  dram-vendor                  = Hynix (dram-vendor-id = 6)
+  dram-size                    = 0x400000000 (16 GB)
+  effective-production-status-ap = 1
+  effective-security-mode-ap     = 1
+  debug-enabled                  = 0
+  csr-allow-device-configuration = 0
+  allowed-boot-args            = "trace,trace_wake,kperf,-x,-v,trm_enabled,trace_typefilter"
+  nvram boot-args              = (unset)
+
+[mcc@80780000 / AppleH16GFamilyMemCacheController (com.apple.driver.AppleT8132)]
+  dramcfg-data                 = <3301000040535555> (u32: 307, 1431655232)
+  config-data                  = 200 bytes (50 u32s: 16,1,2399,1,10,10,1000,100000,100,1,8,...)
+  dcs-count-per-amcc           = 4 (2 AMCC apertures x 4 DCS = 8 DCS channels)
+  plane-count-per-amcc         = 2
+  dcs-odts-panic-threshold     = 8 (MR4 On-Die Thermal Sensor panic threshold)
+  dcs-tvm                      = 1
+  IOUserClientClass            = AppleMCCUserClient
+  RFM/RAA/MR27/TRR/PRAC keys   = 0 matches across entire IODeviceTree (6.5 MB)
+  pmp@80E00000 registry-dict   = 345 keys total (120 DCS/thermal keys: DVFS thresholds & temp sensors only)
+  Kext Info.plists checked     = AppleT8132, AppleT6041MCC, ApplePMP, ApplePMPFirmware, AppleT8132SOCTuner (0 RFM tunables)
+
+=== Test M & N: ./bin/detail_perrow_prac_rfm --ioreport ===
+[STAGE 0] Seed (M=192, 3 reps): p50=127.2 p98=142.8 p99.5=189.6 ns | cut=171.7 | clique=6
+[STAGE 0] Done in 6.77s (ctrl=130.8ns sbdr_med=236.8ns): Bank0=1792 | SameBG=134 | DiffDCS=256 | Spread=1792 | 50-pair SBDR=47/50 (94.0%)
+  Cold Bank0 MLP8       : T= 121.82 us | 67.98 ns/load (57.4 ACT/3.9us) | RAS=9095 CAS=23054 PCPU_RD=7818240 | dom=F6(RAS=8952)
+  Cold Spread MLP8      : T=   6.25 us | 3.49 ns/load (1118.2 ACT/3.9us) | RAS=657 CAS=1546 PCPU_RD=703488 | dom=F6(RAS=605)
+
+=== M0a: Verify Same-Row Span inside 16KB Page (cntfrq=1000000000 Hz, 1.000 ns/vct, cut=167.9 ns) ===
+  SBDR reference (bank0[0]+0, bank0[1]+0): avg=186.9 ns
+  off=  256: (pA+0,pA+off)=119.9 ns | (pA+off,pB+0)=122.9 ns -> DIFF-BANK/DCS
+  off=  512: (pA+0,pA+off)=116.1 ns | (pA+off,pB+0)=119.1 ns -> DIFF-BANK/DCS
+  off= 1024: (pA+0,pA+off)=116.1 ns | (pA+off,pB+0)=117.1 ns -> DIFF-BANK/DCS
+  off= 2048: (pA+0,pA+off)=114.5 ns | (pA+off,pB+0)=118.3 ns -> DIFF-BANK/DCS
+  off= 4096: (pA+0,pA+off)=117.3 ns | (pA+off,pB+0)=116.8 ns -> DIFF-BANK/DCS
+  off= 8192: (pA+0,pA+off)=114.8 ns | (pA+off,pB+0)=117.1 ns -> DIFF-BANK/DCS
+  off=12288: (pA+0,pA+off)=113.5 ns | (pA+off,pB+0)=119.1 ns -> DIFF-BANK/DCS
+
+=== M0b & M1: Per-Line Flush Modes & Per-Row Hammering (K=2..1024, N=16384 ops) ===
+  clean_ld+civac  :   13.5 ns/op | DCS_RAS=   552 (0.28/op)
+  dirty_st+civac  :   13.5 ns/op | DCS_RAS=   562 (0.28/op)
+  ldnp+civac      :   13.5 ns/op | DCS_RAS=  1864 (0.93/op) [system bg]
+  stnp+civac      :   30.1 ns/op | DCS_RAS=   374 (0.19/op)
+  K=   2 rows ( 8192/row) | dur= 1672.2 us | p50= 35.0 p99= 35.8 p99.9=  37.1 max= 116.9 ns | spk=  0 | RAS=4041 (0.25/op) [SLC hit!]
+  K=   4 rows ( 4096/row) | dur= 1617.7 us | p50= 34.6 p99= 34.8 p99.9=  36.1 max=5811.1 ns | spk=  1 | RAS=5720 (0.35/op) [SLC hit!]
+  K=   8 rows ( 2048/row) | dur= 1630.8 us | p50= 34.2 p99= 34.5 p99.9=  35.8 max= 121.5 ns | spk=  0 | RAS=1525 (0.09/op) [SLC hit!]
+  K=1024 rows (   16/row) | dur= 1763.4 us | p50= 35.1 p99=121.5 p99.9= 176.9 max= 250.7 ns | spk= 29 | RAS=5339 (0.33/op)
+
+=== N: RowPress Long-tRAS Hold + Row Switch Probe (Bank 0) ===
+  H= 1 lines (avg tRAS=    71 ns) -> switch B: p50=104.4 p90=140.0 p99= 225.8 max= 240.8 ns | spk= 3/240
+  H= 4 lines (avg tRAS=   121 ns) -> switch B: p50=112.2 p90=125.0 p99= 194.7 max= 242.6 ns | spk= 2/240
+  H=16 lines (avg tRAS=   182 ns) -> switch B: p50=116.1 p90=125.0 p99= 180.7 max= 239.5 ns | spk= 1/240
+  H=48 lines (avg tRAS=   325 ns) -> switch B: p50=115.6 p90=123.7 p99= 171.0 max= 187.1 ns | spk= 0/240
+
+=== Test O: ./bin/detail_multibank_dcs_rfm --ioreport ===
+[STAGE 0] Done in 4.99s (ctrl=129.5ns sbdr_med=235.8ns): Bank0=1792 | SameBG=179 | DiffDCS=256 | Spread=1792 | 50-pair SBDR=49/50 (98.0%)
+[STAGE 0+] Same-BG/Same-DCS 4-Bank Pools: B0=512, B1=145, B2=104, B3=112 pages
+  1-Bank Same-DCS ( 104 rows) | B0_dur=  16.7 us (160.9 ns/act) | B0 p50=128.8 p99= 233.1 max= 281.7 ns | spk= 2.0/rep | DCS_RAS=  2426 (~ 24.2 B0..0 ACT/3.9us)
+  2-Bank Same-DCS ( 208 rows) | B0_dur=  15.8 us (151.5 ns/act) | B0 p50=124.1 p99= 196.4 max= 268.5 ns | spk= 0.8/rep | DCS_RAS=   766 (~ 51.5 B0..1 ACT/3.9us)
+  3-Bank Same-DCS ( 312 rows) | B0_dur=  15.8 us (151.7 ns/act) | B0 p50=124.0 p99= 220.2 max= 285.1 ns | spk= 1.8/rep | DCS_RAS=   894 (~ 77.1 B0..2 ACT/3.9us)
+  4-Bank Same-DCS ( 416 rows) | B0_dur=  15.5 us (149.4 ns/act) | B0 p50=122.9 p99= 183.9 max= 266.0 ns | spk= 0.7/rep | DCS_RAS=   852 (~104.4 B0..3 ACT/3.9us)

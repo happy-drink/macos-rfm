@@ -142,3 +142,39 @@
 ### 6.5 与公开文献的互证
 - **商用平台常态**：*Phoenix*（IEEE S&P）与 *RogueRFM*（arXiv '25）指出主流商用 CPU 平台（如 Intel/AMD DDR5）默认亦不主动下发主机侧 RFM 命令，而主要依赖 SK Hynix 等颗粒内置的片上 TRR；本机 Apple M4 + SK Hynix LPDDR5X 的实证行为与此高度一致。
 - **M4 SLC 被害者缓冲区（Victim Buffer）**：USENIX Security '26（Han Wang 等）报告 Apple M4 存在未公开的 **SLC Victim Buffer**，与本仓库 `slc_evset_l2spill.c` 独立测得的三级延迟阶梯（`34.0 ns` SLC 主体 → **`50–55 ns` SLC Victim Buffer** → `114.5 ns` DRAM）完全吻合。
+
+
+---
+
+## 7. 第 4 轮深挖：是否存在未开启的 RFM 开关与文档未注明的 Apple M4 底层细节
+
+针对“能否通过隐藏开关、未公开配置或特殊访问模式在本机上唤出 RFM”这一问题，我们对本机进行了**严格只读、无破坏性**的配置与内核扩展审计，并补测了 3 项尚未覆盖的硬件触发机制（完整日志见 [13_config_audit_and_perrow_multibank.log](file:///Users/zt/xlq/docs/logs/13_config_audit_and_perrow_multibank.log)）。
+
+### 7.1 只读系统配置与驱动审计（无任何用户/OS 级 RFM 开关）
+1. **JEDEC LPDDR5X 协议层级约束（`JESD209-5B/5C`）**：
+   - `MR27`（`MA=1Bh`）是 DRAM 颗粒内的**只读能力寄存器**（`OP[0]=RFM Required`、`OP[5:1]=RAAIMT`、`OP[7:6]=RAAMULT`）；
+   - 标准 `RFMpb`/`RFMab` 命令必须由**主机内存控制器（AMCC/DCS）主动发起**，DRAM 颗粒自身无法在无主机发令的情况下凭空产生 RFM（除非支持更新的 DDR5/LPDDR5X `PRAC + ABO` 主动告警回退协议）。
+2. **`IODeviceTree/chosen` 与 `nvram -p` 启动链锁死**：
+   - 本机启动链为生产签名态：`firmware-version = iBoot-11881.121.1`、`effective-production-status-ap = 1`、`effective-security-mode-ap = 1`、`debug-enabled = 0`、`csr-allow-device-configuration = 0`；
+   - `allowed-boot-args` 白名单仅允许 7 项：`trace,trace_wake,kperf,-x,-v,trm_enabled,trace_typefilter`（其中 `trm_enabled` 为 Apple Trust/Runtime Manager 标志，与 DRAM 无关）；`nvram -p` 当前未设置任何 `boot-args`。LPDDR5X 训练与 AMCC 寄存器初始化完全封闭在签名 `LLB/iBoot` 早期阶段，无 BIOS/UEFI 菜单、无 `boot-args`、亦无 `sysctl`（`debug.mcc_clampwaycount` 仅为 SLC 路数限制）可切换 RFM。
+3. **`mcc@80780000`、`pmp@80E00000` 与 5 个内存相关 Kext 只读核查**：
+   - 完整扫描 `IODeviceTree`（6.5 MB）：`rfm / raaimt / mr27 / prac / arfm / drfm` 均为 **0 命中**（`amcc-ctrr-a..d` 是内核只读代码保护 CTRR，不是 Rowhammer TRR）；
+   - `mcc@80780000`（`AppleH16GFamilyMemCacheController`，`AppleT8132.kext`）仅暴露：`dram-vendor = "Hynix"`（`id=6`）、`dramcfg-data = <3301000040535555>`、`config-data`（50 个 `u32` MCC/SLC 统计与错误阈值）、`dcs-odts-panic-threshold = 8`（MR4 片上温度传感器 ODTS 熔断阈值）、`dcs-tvm = 1`、`dcs-count-per-amcc = 4`、`amcc_aperture_count = 2`、`AppleMCCUserClient`；
+   - `pmp@80E00000` 的 `registry-dictionary` 共 345 项（含 120 项 DCS/温度键），全部为 **DCS 带宽驱动 DVFS 阈值**（`dcs-bw-thr-dcs-f1..f6`、`agx-p0..p10-min-dcs-state`）和 Die 温度传感器配置；
+   - `AppleT8132`、`AppleT6041MCC`、`ApplePMP`、`ApplePMPFirmware`、`AppleT8132SOCTuner` 5 个 kext 的 `Info.plist` 均无任何 RFM/刷新调控项。
+
+### 7.2 补测结果与新发现的 Apple M4 未公开微架构细节（Tests M / N / O）
+- **M0a — 16 KB 页内 256 B 粒度 8-DCS 交织（[detail_perrow_prac_rfm.c](file:///Users/zt/xlq/src/detail_perrow_prac_rfm.c)）**：
+  - `SBDR(bank0[0]+0, bank0[1]+0) = 186.9 ns`，但页内所有偏移 `off ∈ {256, 512, 1024, 2048, 4096, 8192, 12288}` 满足 `(pA+0, pA+off) = 113.5–119.9 ns` 且 `(pA+off, pB+0) = 116.8–122.9 ns`（均落入不同 Bank/DCS）。结合第 3 轮 `+0/+128` 为 `SBSR=158.6 ns` 且自动预取相邻 128 B 伙伴行，证实 Apple M4 AMCC 按 **256 字节（2×128 B 缓存行）粒度**在 8 个 DCS 通道间交织。
+- **M0b & M1 — EL0 `dc civac` / `ldnp` / `stnp` 无法穿透 8 MB SLC**：
+  - 在 `K = 2, 4, 8` 行反复交替（`N = 16,384` 次）且每次显式执行 `dc civac + dsb sy + isb` 时，无论普通 load/store 还是非临时 `ldnp`/`stnp`，每步延迟均牢牢锁在 **`p50 = 34.2–35.0 ns, p99 = 34.5–35.8 ns`（8 MB SLC 命中）**，`spk = 0`。与 x86 `clflush` 直接刷穿 LLC 到 DRAM 不同，Apple M4 用户态不存在单指令刷穿 SLC 到 DRAM 的路径，必须通过 SLC 驱逐集才能重复触发同一物理行的 DRAM `ACT`。
+- **N — RowPress 长 `tRAS` 持行切换探针（[detail_perrow_prac_rfm.c](file:///Users/zt/xlq/src/detail_perrow_prac_rfm.c)）**：
+  - 在 `Bank 0` 持行 `H = 1, 4, 16, 48` 个偏移（`71 ns → 325 ns`）后切换至同行组不同行 `B`，切换延迟保持 `p50 = 104.4–116.1 ns`、`spk = 0–3/240`，无 RowPress 额外惩罚或 RFM 尖峰。
+- **O — 同 DCS / 同 Bank Group 4-Bank 并发饱和探针（[detail_multibank_dcs_rfm.c](file:///Users/zt/xlq/src/detail_multibank_dcs_rfm.c)）**：
+  - 从 `SameBG` 聚类并扩充出同一 Bank Group / 同一 DCS 通道上的 4 个独立 Bank（`B0=512, B1=145, B2=104, B3=112` 页），用 1–4 个 P-core 线程并发轰击将单 DCS 通道聚合速率从 `24.2` 推高至 **`104.4 ACT / 3.9 µs`**（突破单 Bank `tRC` 上限 `~65 ACT/3.9 µs` 的 1.6×）：`B0` 延迟反而从 `128.8 ns` 略降至 **`122.9 ns`**，`p99 = 183.9 ns`，尖峰 `0.7/rep`，**排除通道级/全 Bank 聚合触发 `RFMab`**。
+
+### 7.3 若研究目标必须实际观测 RFM，推荐的可复现实验平台
+结合学术文献（*McSee* USENIX Security '25、*Phoenix* 2025、*Not so Refreshing* USENIX Security '25）与实测结论，当前 Apple M4 Mac 上无法无损“打开”RFM；若确实需要采集真实 RFM 现象，建议转向以下原生支持或开放开关的硬件平台：
+1. **AMD AM5（Ryzen 7000/9000 + DDR5）**：主板 AGESA UEFI 直接提供 `Advanced → AMD CBS → DDR Options → DDR Controller Configuration → Refresh Management (RFM)` 与 `Bank Refresh Mode` 开关，可自由对比 `RFM = Disabled` 与 `RFM = Enabled`。
+2. **NVIDIA Jetson AGX Orin（LPDDR5）或 NVIDIA RTX 独显（GDDR6）**：*Not so Refreshing*（USENIX Security '25）已证实其内存控制器在默认固件下实际发出 RFM，可直接观测到跨 Bank 延迟尖峰与 DoS/侧信道效应。
+3. **FPGA DRAM 测试平台（DRAM Bender / SoftMC）**：可直接向 DDR4/DDR5 颗粒下发可控的 `ACT`/`RFMpb`/`RFMab`/`MR27` 读命令，实现周期级精度的 RFM 机制研究。
