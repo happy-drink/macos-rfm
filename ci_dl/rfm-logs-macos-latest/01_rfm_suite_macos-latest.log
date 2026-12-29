@@ -1,0 +1,286 @@
+[INIT] Faulted 1.0 GB main buffer + 48 MB eviction buffer in 1.78 s.
+[INIT] Pre-run timer calibration: 0.4311 ns/tick (2319.8 MHz)
+[STAGE 0] Seed (M=192, 3 reps): p50=165.1 p98=279.6 p99.5=327.6 ns | cut=222.9 | clique=4
+[STAGE 0] Done in 865.33s (ctrl=316.7ns sbdr_med=272.0ns): Bank0=1320 | SameBG=5 | DiffDCS=256 | Spread=1792 | 50-pair SBDR=0/50 (0.0%)
+[STAGE 0] Wall-clock & IOReport AMC verification:
+  Cold Bank0 MLP8       : T=  55.08 us | 41.73 ns/load (93.5 ACT/3.9us) | RAS=0 CAS=0 PCPU_RD=0 | dom=F1(RAS=0)
+  Cold Spread MLP8      : T=  83.12 us | 46.39 ns/load (84.1 ACT/3.9us) | RAS=0 CAS=0 PCPU_RD=0 | dom=F1(RAS=0)
+
+================ STAGE 1: Positive Control (Periodic REF Detection) ================
+
+[STAGE 1: Bank0] 10 trials x 1024 serialized cold loads (per-trial calibrated)
+  Quantiles (ns): p10=160.7 p50=232.6 p90=389.2 p99=522.0 p99.5=575.8 max=47882.7
+  Spikes > p50+{60,100,150,220}ns: 2439, 1742, 1101, 387 (out of 10240)
+  First 25 spikes (> 332.6 ns) across trials:
+    tr=0 idx=  21 t=   6.03us lat= 374.9ns | d_idx=  0 d_t=  0.00us
+    tr=0 idx=  31 t=   8.64us lat= 398.7ns | d_idx= 10 d_t=  2.61us
+    tr=0 idx=  48 t=  12.91us lat= 462.7ns | d_idx= 17 d_t=  4.28us
+    tr=0 idx=  63 t=  16.87us lat= 365.6ns | d_idx= 15 d_t=  3.96us
+    tr=0 idx=  67 t=  17.94us lat= 342.2ns | d_idx=  4 d_t=  1.07us
+    tr=0 idx=  87 t=  22.21us lat= 332.9ns | d_idx= 20 d_t=  4.27us
+    tr=0 idx= 375 t=  85.02us lat= 355.9ns | d_idx=288 d_t= 62.82us
+    tr=0 idx= 518 t= 118.05us lat= 375.3ns | d_idx=143 d_t= 33.02us
+    tr=0 idx= 683 t= 153.84us lat= 347.1ns | d_idx=165 d_t= 35.79us
+    tr=0 idx= 816 t= 182.66us lat= 338.7ns | d_idx=133 d_t= 28.82us
+    tr=0 idx= 824 t= 184.70us lat= 361.6ns | d_idx=  8 d_t=  2.05us
+    tr=0 idx= 851 t= 191.25us lat= 373.1ns | d_idx= 27 d_t=  6.55us
+    tr=0 idx= 954 t= 215.66us lat= 395.6ns | d_idx=103 d_t= 24.41us
+    tr=0 idx= 980 t= 221.59us lat= 437.6ns | d_idx= 26 d_t=  5.93us
+    tr=1 idx= 279 t=  40.93us lat= 333.1ns | d_idx=  0 d_t=  0.00us
+    tr=1 idx= 373 t=  45.07us lat= 335.5ns | d_idx= 94 d_t=  4.15us
+    tr=1 idx= 374 t=  45.41us lat= 400.5ns | d_idx=  1 d_t=  0.34us
+    tr=1 idx= 375 t=  45.81us lat= 345.2ns | d_idx=  1 d_t=  0.40us
+    tr=1 idx= 376 t=  46.15us lat= 371.0ns | d_idx=  1 d_t=  0.35us
+    tr=1 idx= 377 t=  46.52us lat= 425.7ns | d_idx=  1 d_t=  0.37us
+    tr=1 idx= 378 t=  46.95us lat= 353.0ns | d_idx=  1 d_t=  0.43us
+    tr=1 idx= 379 t=  47.30us lat= 490.7ns | d_idx=  1 d_t=  0.35us
+    tr=1 idx= 380 t=  47.79us lat= 459.4ns | d_idx=  1 d_t=  0.49us
+    tr=1 idx= 381 t=  48.25us lat= 367.4ns | d_idx=  1 d_t=  0.46us
+    tr=1 idx= 382 t=  48.62us lat= 481.7ns | d_idx=  1 d_t=  0.37us
+  Inter-spike dt histogram (0..10us, 0.25us bins, total=1732):
+    0.25-0.50 us : 1015
+    0.50-0.75 us :  238
+    0.75-1.00 us :   92
+    1.00-1.25 us :   51
+    1.25-1.50 us :   36
+    1.50-1.75 us :   26
+    1.75-2.00 us :   26
+    2.00-2.25 us :   18
+    2.25-2.50 us :   23
+    2.50-2.75 us :   18
+    2.75-3.00 us :   13
+    3.00-3.25 us :   14
+    3.25-3.50 us :   23
+    3.50-3.75 us :    8
+    3.75-4.00 us :    9
+    4.00-4.25 us :    8
+    4.25-4.50 us :    9
+    4.50-4.75 us :    5
+    4.75-5.00 us :    3
+    5.00-5.25 us :    3
+    5.25-5.50 us :    4
+    5.50-5.75 us :    5
+    5.75-6.00 us :    3
+    6.00-6.25 us :    4
+    6.25-6.50 us :    2
+    6.50-6.75 us :    3
+    6.75-7.00 us :    4
+    7.00-7.25 us :    2
+    7.25-7.50 us :    2
+    7.50-7.75 us :    4
+    7.75-8.00 us :    3
+    8.00-8.25 us :    3
+    8.25-8.50 us :    2
+    8.50-8.75 us :    3
+    8.75-9.00 us :    2
+    9.50-9.75 us :    3
+    9.75-10.00 us :    2
+    >=10.00 us   :   42
+  Fine dt histogram (0..1.5us, 0.10us bins):
+    0.30-0.40 us :  455
+    0.40-0.50 us :  560
+    0.50-0.60 us :   99
+    0.60-0.70 us :   95
+    0.70-0.80 us :   65
+    0.80-0.90 us :   35
+    0.90-1.00 us :   36
+    1.00-1.10 us :   26
+    1.10-1.20 us :   11
+    1.20-1.30 us :   21
+    1.30-1.40 us :   15
+    1.40-1.50 us :   14
+
+[STAGE 1: AllBank_Spread] 10 trials x 1024 serialized cold loads (per-trial calibrated)
+  Quantiles (ns): p10=152.9 p50=187.7 p90=275.1 p99=406.7 p99.5=451.4 max=9400.1
+  Spikes > p50+{60,100,150,220}ns: 1773, 810, 322, 102 (out of 10240)
+  First 25 spikes (> 287.7 ns) across trials:
+    tr=0 idx=   4 t=   1.61us lat= 302.5ns | d_idx=  0 d_t=  0.00us
+    tr=0 idx=  25 t=   6.27us lat= 316.8ns | d_idx= 21 d_t=  4.66us
+    tr=0 idx=  56 t=  13.40us lat= 356.2ns | d_idx= 31 d_t=  7.13us
+    tr=0 idx=  61 t=  14.71us lat= 360.0ns | d_idx=  5 d_t=  1.31us
+    tr=0 idx=  73 t=  17.45us lat= 348.3ns | d_idx= 12 d_t=  2.73us
+    tr=0 idx=  76 t=  18.26us lat= 322.2ns | d_idx=  3 d_t=  0.81us
+    tr=0 idx= 111 t=  26.21us lat= 322.2ns | d_idx= 35 d_t=  7.95us
+    tr=0 idx= 157 t=  36.95us lat= 328.1ns | d_idx= 46 d_t= 10.74us
+    tr=0 idx= 164 t=  38.56us lat= 297.1ns | d_idx=  7 d_t=  1.61us
+    tr=0 idx= 170 t=  39.99us lat= 305.0ns | d_idx=  6 d_t=  1.43us
+    tr=0 idx= 250 t=  57.78us lat= 298.7ns | d_idx= 80 d_t= 17.79us
+    tr=0 idx= 261 t=  60.19us lat= 351.2ns | d_idx= 11 d_t=  2.42us
+    tr=0 idx= 264 t=  61.01us lat= 300.8ns | d_idx=  3 d_t=  0.82us
+    tr=0 idx= 305 t=  69.96us lat= 355.4ns | d_idx= 41 d_t=  8.95us
+    tr=0 idx= 311 t=  71.43us lat= 318.5ns | d_idx=  6 d_t=  1.47us
+    tr=0 idx= 324 t=  74.40us lat= 339.0ns | d_idx= 13 d_t=  2.97us
+    tr=0 idx= 329 t=  75.73us lat= 356.6ns | d_idx=  5 d_t=  1.33us
+    tr=0 idx= 346 t=  79.81us lat= 331.1ns | d_idx= 17 d_t=  4.08us
+    tr=0 idx= 355 t=  82.11us lat= 341.1ns | d_idx=  9 d_t=  2.30us
+    tr=0 idx= 356 t=  82.48us lat= 442.7ns | d_idx=  1 d_t=  0.37us
+    tr=0 idx= 366 t=  84.86us lat= 304.6ns | d_idx= 10 d_t=  2.38us
+    tr=0 idx= 378 t=  87.57us lat= 352.5ns | d_idx= 12 d_t=  2.71us
+    tr=0 idx= 418 t=  96.48us lat= 300.4ns | d_idx= 40 d_t=  8.92us
+    tr=0 idx= 434 t= 100.10us lat= 328.1ns | d_idx= 16 d_t=  3.62us
+    tr=0 idx= 666 t= 145.63us lat= 312.2ns | d_idx=232 d_t= 45.53us
+  Inter-spike dt histogram (0..10us, 0.25us bins, total=800):
+    0.25-0.50 us :  224
+    0.50-0.75 us :  104
+    0.75-1.00 us :   63
+    1.00-1.25 us :   57
+    1.25-1.50 us :   42
+    1.50-1.75 us :   33
+    1.75-2.00 us :   25
+    2.00-2.25 us :   21
+    2.25-2.50 us :   23
+    2.50-2.75 us :   15
+    2.75-3.00 us :   13
+    3.00-3.25 us :   10
+    3.25-3.50 us :   11
+    3.50-3.75 us :    5
+    3.75-4.00 us :   15
+    4.00-4.25 us :    8
+    4.25-4.50 us :    4
+    4.50-4.75 us :   12
+    4.75-5.00 us :    3
+    5.00-5.25 us :    7
+    5.25-5.50 us :   10
+    5.50-5.75 us :   11
+    5.75-6.00 us :    2
+    6.00-6.25 us :    3
+    6.25-6.50 us :    4
+    6.75-7.00 us :    3
+    7.25-7.50 us :    6
+    7.50-7.75 us :    2
+    7.75-8.00 us :    3
+    8.00-8.25 us :    4
+    8.50-8.75 us :    5
+    8.75-9.00 us :    6
+    9.25-9.50 us :    2
+    9.50-9.75 us :    2
+    >=10.00 us   :   39
+  Fine dt histogram (0..1.5us, 0.10us bins):
+    0.20-0.30 us :   52
+    0.30-0.40 us :  135
+    0.40-0.50 us :   37
+    0.50-0.60 us :   64
+    0.60-0.70 us :   32
+    0.70-0.80 us :   19
+    0.80-0.90 us :   31
+    0.90-1.00 us :   21
+    1.00-1.10 us :   20
+    1.10-1.20 us :   31
+    1.20-1.30 us :   14
+    1.30-1.40 us :   19
+    1.40-1.50 us :   15
+
+================ STAGE 2: High-MLP Burst-Length Sweep ================
+
+[STAGE 2: Bank0] High-MLP (MLP=8) Burst-Length Sweep (CNTVCT wall-clock, 15 reps)
+      N |  T_p10us  T_p50us  T_avgus |  ns/ACT |   dT/dN | ACT/3.9us
+     16 |     0.54     0.92     0.89 |   57.31 |   57.31 |      68.0
+     32 |     0.46     1.04     1.00 |   32.56 |    7.81 |     119.8
+     48 |     0.71     1.12     1.17 |   23.44 |    5.19 |     166.4
+     64 |     1.25     1.71     1.71 |   26.70 |   36.50 |     146.1
+     80 |     1.50     1.83     2.02 |   22.91 |    7.75 |     170.2
+     96 |     1.00     2.00     2.03 |   20.83 |   10.44 |     187.2
+    112 |     1.54     1.96     2.38 |   17.49 |   -2.56 |     223.0
+    128 |     1.88     2.25     2.34 |   17.58 |   18.19 |     221.9
+    160 |     1.83     2.54     2.66 |   15.89 |    9.12 |     245.5
+    192 |     1.83     2.67     2.65 |   13.89 |    3.91 |     280.8
+    224 |     1.58     2.38     2.36 |   10.60 |   -9.12 |     367.8
+    256 |     1.75     2.29     2.49 |    8.95 |   -2.59 |     435.6
+    320 |     1.92     3.17     4.99 |    9.90 |   13.67 |     394.1
+    384 |     3.04     3.42     3.47 |    8.90 |    3.91 |     438.3
+    448 |     3.42     3.92     5.24 |    8.74 |    7.80 |     446.2
+    512 |     4.25     4.58     4.75 |    8.95 |   10.42 |     435.7
+    640 |     5.21     5.54     5.76 |    8.66 |    7.48 |     450.5
+    768 |     5.71     6.83     8.30 |    8.90 |   10.10 |     438.3
+    896 |     6.71     7.67     9.32 |    8.56 |    6.51 |     455.8
+   1024 |     7.62     8.71     8.59 |    8.50 |    8.13 |     458.6
+
+[STAGE 2: AllBank_Spread] High-MLP (MLP=8) Burst-Length Sweep (CNTVCT wall-clock, 15 reps)
+      N |  T_p10us  T_p50us  T_avgus |  ns/ACT |   dT/dN | ACT/3.9us
+     16 |     0.88     1.17     1.13 |   72.88 |   72.88 |      53.5
+     32 |     0.33     1.08     0.95 |   33.88 |   -5.12 |     115.1
+     48 |     0.38     0.50     0.50 |   10.42 |  -36.50 |     374.4
+     64 |     0.54     0.83     0.95 |   13.02 |   20.81 |     299.6
+     80 |     0.58     0.71     1.21 |    8.85 |   -7.81 |     440.7
+     96 |     0.75     1.54     1.36 |   16.06 |   52.12 |     242.8
+    112 |     0.79     1.29     1.29 |   11.54 |  -15.62 |     338.1
+    128 |     0.75     0.83     0.90 |    6.51 |  -28.69 |     599.3
+    160 |     0.96     1.04     1.14 |    6.51 |    6.53 |     598.8
+    192 |     1.17     1.62     1.71 |    8.46 |   18.22 |     460.8
+    224 |     1.12     1.50     1.84 |    6.70 |   -3.91 |     582.4
+    256 |     2.04     2.38     2.41 |    9.28 |   27.34 |     420.4
+    320 |     2.29     2.71     2.82 |    8.46 |    5.20 |     460.9
+    384 |     2.12     2.83     2.81 |    7.38 |    1.97 |     528.4
+    448 |     2.54     2.92     3.07 |    6.51 |    1.30 |     599.0
+    512 |     2.62     3.29     3.46 |    6.43 |    5.84 |     606.7
+    640 |     3.58     4.12     4.28 |    6.45 |    6.52 |     605.1
+    768 |     4.21     4.88     5.08 |    6.35 |    5.86 |     614.4
+    896 |     5.21     6.04     8.46 |    6.74 |    9.12 |     578.4
+   1024 |     6.00     6.29     6.55 |    6.14 |    1.95 |     634.7
+
+[STAGE 2: 2-Thread Bank0 Saturation] N=1320 (2x660): T_p50=8.50 us | 6.44 ns/ACT | 605.6 ACT/3.9us
+
+================ STAGE 3: Activation-Rate Modulation Sweep ================
+
+[STAGE 3: Bank0] Activation-Rate Modulation Sweep (165 x 8=1320 cold loads, 20 reps, per-rep cal)
+   D_ns | ACT/3.9 |   Wp10   Wp50   Wp90   Wp99 | s80/tr s80/1c | s130/t s130/c |   ex/tr  sEx/tr
+      0 |    75.2 |  221.3  312.2  503.5  749.1 |  2.428   3.23 |  1.539   2.05 |   637.3   555.6
+  [Bank0 D=0 Detail] First 25 window spikes (> Wp50+80 = 392.2 ns):
+    rep= 0 b=  3 t=  1.73us W= 977.4ns (+665.2) | d_b=  0 d_t= 0.00us
+    rep= 0 b=  4 t=  2.70us W= 575.6ns (+263.4) | d_b=  1 d_t= 0.98us
+    rep= 0 b=  9 t=  4.43us W= 521.5ns (+209.3) | d_b=  5 d_t= 1.73us
+    rep= 0 b= 11 t=  5.46us W= 575.6ns (+263.4) | d_b=  2 d_t= 1.03us
+    rep= 0 b= 12 t=  6.13us W= 394.7ns (+ 82.4) | d_b=  1 d_t= 0.67us
+    rep= 0 b= 13 t=  6.63us W= 765.1ns (+452.9) | d_b=  1 d_t= 0.51us
+    rep= 0 b= 14 t=  7.51us W= 591.3ns (+279.1) | d_b=  1 d_t= 0.88us
+    rep= 0 b= 15 t=  8.22us W= 464.5ns (+152.3) | d_b=  1 d_t= 0.70us
+    rep= 0 b= 16 t=  8.83us W= 644.0ns (+331.8) | d_b=  1 d_t= 0.61us
+    rep= 0 b= 17 t=  9.58us W= 538.6ns (+226.3) | d_b=  1 d_t= 0.76us
+    rep= 0 b= 18 t= 10.24us W= 599.8ns (+287.6) | d_b=  1 d_t= 0.65us
+    rep= 0 b= 19 t= 10.84us W= 872.0ns (+559.8) | d_b=  1 d_t= 0.60us
+    rep= 0 b= 20 t= 11.99us W= 672.5ns (+360.3) | d_b=  1 d_t= 1.15us
+    rep= 0 b= 21 t= 12.77us W=1171.2ns (+859.0) | d_b=  1 d_t= 0.79us
+    rep= 0 b= 22 t= 14.07us W= 720.9ns (+408.7) | d_b=  1 d_t= 1.30us
+    rep= 0 b= 23 t= 14.93us W= 441.7ns (+129.5) | d_b=  1 d_t= 0.86us
+    rep= 0 b= 24 t= 15.49us W= 884.8ns (+572.6) | d_b=  1 d_t= 0.56us
+    rep= 0 b= 25 t= 16.54us W= 555.7ns (+243.4) | d_b=  1 d_t= 1.05us
+    rep= 0 b= 26 t= 17.21us W= 713.8ns (+401.6) | d_b=  1 d_t= 0.67us
+    rep= 0 b= 27 t= 18.04us W= 547.1ns (+234.9) | d_b=  1 d_t= 0.83us
+    rep= 0 b= 28 t= 18.71us W= 538.6ns (+226.3) | d_b=  1 d_t= 0.67us
+    rep= 0 b= 29 t= 19.37us W= 646.9ns (+334.6) | d_b=  1 d_t= 0.66us
+    rep= 0 b= 30 t= 20.43us W= 748.0ns (+435.8) | d_b=  1 d_t= 1.06us
+    rep= 0 b= 31 t= 21.31us W= 451.7ns (+139.4) | d_b=  1 d_t= 0.89us
+    rep= 0 b= 32 t= 21.87us W= 515.8ns (+203.6) | d_b=  1 d_t= 0.56us
+  [Bank0 D=0 Half Split] 1st half (b<82): mean_ex=74.57 ns/win, s80=27.20%, s130=18.84%
+  [Bank0 D=0 Half Split] 2nd half (b>=82): mean_ex=61.82 ns/win, s80=24.76%, s130=14.09%
+    150 |    46.8 |  207.8  292.8  474.7  631.7 |  1.622   3.47 |  0.963   2.06 |   325.5   275.6
+    300 |    42.3 |  193.6  241.2  349.5  496.3 |  0.736   1.74 |  0.401   0.95 |   197.5   141.8
+    500 |    30.0 |  149.6  252.4  406.5  875.2 |  0.872   2.91 |  0.493   1.64 |   219.2   184.6
+    800 |    23.1 |  118.6  259.8  457.4  744.9 |  0.685   2.96 |  0.459   1.98 |   225.2   199.0
+   1200 |    17.9 |  137.6  243.6  358.5  648.0 |  0.340   1.90 |  0.195   1.09 |    99.4    74.6
+   2000 |     7.4 |    0.0  247.9  623.1 1452.6 |  0.259   3.48 |  0.199   2.67 |   115.9   108.4
+   3500 |     5.7 |    0.0  268.6  496.5  754.7 |  0.181   3.20 |  0.120   2.13 |    59.9    53.5
+
+[STAGE 3: AllBank_Spread] Activation-Rate Modulation Sweep (174 x 8=1392 cold loads, 20 reps, per-rep cal)
+   D_ns | ACT/3.9 |   Wp10   Wp50   Wp90   Wp99 | s80/tr s80/1c | s130/t s130/c |   ex/tr  sEx/tr
+      0 |    75.0 |    0.0  300.9  496.0  719.7 |  2.695   3.60 |  1.769   2.36 |   882.0   808.4
+    150 |    46.1 |    0.0  274.2  500.8  897.8 |  1.670   3.62 |  1.186   2.57 |   584.3   540.3
+    300 |    34.0 |    0.0  237.1  350.7  566.9 |  0.662   1.95 |  0.349   1.03 |   173.5   127.6
+    500 |    34.2 |  165.1  239.5  369.9  650.3 |  0.784   2.29 |  0.433   1.26 |   231.4   187.6
+    800 |    20.3 |   90.9  243.9  401.7  602.3 |  0.635   3.13 |  0.356   1.76 |   527.4   504.2
+   1200 |    17.5 |   76.2  237.9  384.8  619.2 |  0.540   3.09 |  0.272   1.55 |   160.4   139.0
+   2000 |     8.3 |    0.0  236.1  506.7 1334.8 |  0.277   3.34 |  0.204   2.45 |   119.3   111.1
+   3500 |     7.1 |    0.0  259.1  425.0  972.6 |  0.189   2.67 |  0.116   1.64 |    76.6    68.1
+
+================ STAGE 4: Cross-Bank Timing Probe (RFMab vs RFMpb) ================
+[STAGE 4] Target Bank0 duration=85.0 us -> Spread equal-rate spin=199 ns/8-load
+[STAGE 4] Skipping SameBG_OtherBank (5 addrs)
+
+[STAGE 4: Target = DiffDCS_Bank] 30 rounds x 200 serialized cold probes (start +10us, per-round cal)
+  Condition        |    p10    p50    p90    p99    max | ovlp% |  s80/1k s150/1k |   avgEx |   wk_us
+  A:Idle           |   98.7  172.8  317.9  504.5 59035.8 | 95.8% |  233.33   93.33 |  +52.26 |    85.9
+  B:Spread_EqRate  |  109.8  181.3  320.7  644.4 17809.1 | 100.0% |  210.50   97.17 |  +37.76 |   121.7
+  C:Bank0_FullMLP  |    0.0  162.6  342.6  564.1 32325.4 |  7.3% |  285.67  127.00 |  +12.17 |    13.3
+
+[DONE] Post-run timer calibration: 0.4358 ns/tick (2294.6 MHz), drift vs init = 1.10%
+[DONE] g_sink = 7844271377101

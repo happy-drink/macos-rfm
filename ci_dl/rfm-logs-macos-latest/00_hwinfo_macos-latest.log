@@ -1,0 +1,30 @@
+=== Runner OS: macos-latest ===
+Darwin sjc22-bt146-fa02f5f8-98a5-40d2-baf7-9643b3eea203-2EE2F4ABA0F5.local 25.6.0 Darwin Kernel Version 25.6.0: Mon Oct 12 00:39:04 PDT 2026; root:xnu-12377.161.15.701.48~2/RELEASE_ARM64_VMAPPLE arm64
+ProductName:		macOS
+ProductVersion:		26.7.3
+BuildVersion:		25G342
+hw.model: VirtualMac2,1
+machdep.cpu.brand_string: Apple M1 (Virtual)
+hw.memsize: 7516192768
+hw.ncpu: 3
+hw.perflevel0.physicalcpu: 3
+    |   "compatible" = <"VMA2MACOSAP","VirtualMac2,1","AppleVirtualPlatformARM">
+    | |   "dram-size" = <000000c001000000>
+    | |   "dram-vendor" = <556e6b6e6f776e000000000000000000>
+    | |   "dram-vendor-id" = <00000000>
+    | |     "compatible" = <"ARM,v8">
+    | |     "compatible" = <"ARM,v8">
+    |       "compatible" = <"ARM,v8">
+    |     "compatible" = <"ARM,psci">
+    | |   "compatible" = <"arm-io,vmapple1">
+    | |     "compatible" = <"aes,s8000">
+    | |     "compatible" = <"gic,vmapple1","ARM,gicv3">
+    | |     "compatible" = <"avp,ctrr">
+    | |     "compatible" = <"avp,rtc">
+    | |     "compatible" = <"qemu,pvpanic-mmio">
+    | | |   "compatible" = <"pcie,vmapple1">
+    | | |     "compatible" = <"pci106b,1a05","pciclass,060000">
+    | | | |   "compatible" = <"pci1af4,41","pci1af4,1041","pciclass,020000">
+    | | | |   "compatible" = <"pci106b,1a08","pciclass,ff0000">
+    | | | |   "compatible" = <"pci1af4,42","pci106b,1a00","pciclass,018000">
+    | | | |   "compatible" = <"pci1af4,42","pci106b,1a00","pciclass,018000">

@@ -26,7 +26,8 @@ ALL_TARGETS := \
 	$(BIN)/detail_multibank_dcs_rfm \
 	$(BIN)/detail_extreme_act_cpu \
 	$(BIN)/detail_extreme_act_gpu \
-	$(BIN)/detail_extreme_cold20k
+	$(BIN)/detail_extreme_cold20k \
+	$(BIN)/rfm_ci_probe
 
 .PHONY: all clean
 
@@ -103,6 +104,9 @@ $(BIN)/detail_extreme_act_gpu: src/detail_extreme_act_gpu.m src/rfm_infra.c src/
 
 $(BIN)/detail_extreme_cold20k: src/detail_extreme_cold20k.c src/rfm_infra.c src/rfm_common.h | $(BIN)
 	$(CC) $(CFLAGS) src/detail_extreme_cold20k.c src/rfm_infra.c $(LDFLAGS) -o $@
+
+$(BIN)/rfm_ci_probe: src/rfm_ci_probe.c src/rfm_infra.c src/rfm_common.h | $(BIN)
+	$(CC) $(CFLAGS) src/rfm_ci_probe.c src/rfm_infra.c $(LDFLAGS) -o $@
 
 clean:
 	rm -rf $(BIN)
