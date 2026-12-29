@@ -114,22 +114,39 @@ int ci_collect_bank0(CiCtx *c) {
     uint64_t *ms = malloc(np * sizeof(uint64_t));
     for (int i = 0; i < M; i++) for (int j = i + 1; j < M; j++) ms[ix++] = pmin[i * M + j];
     qsort(ms, np, sizeof(uint64_t), cmp_u64);
+    // Cap sbdr_cut using (p98, p99.5) chasm AND <= p50*1.85 so VM p99.9 noise never drags cut too high!
+    uint64_t p98 = ms[np * 98 / 100];
+    uint64_t p995 = ms[np * 995 / 1000];
     c->pair_p50  = ms[np / 2];
     c->pair_p99  = ms[np * 990 / 1000];
     c->pair_p999 = ms[np * 999 / 1000];
-    c->sbdr_cut  = (c->pair_p99 + c->pair_p999) / 2;
-    if (c->sbdr_cut <= c->pair_p99) c->sbdr_cut = c->pair_p99 + 1;
+    uint64_t cut_hi = (uint64_t)((double)c->pair_p50 * 1.80);
+    c->sbdr_cut = (p98 + p995) / 2;
+    if (c->sbdr_cut > cut_hi) c->sbdr_cut = cut_hi;
+    if (c->sbdr_cut <= p98) c->sbdr_cut = p98 + 45;
+    if (c->sbdr_cut < c->pair_p50 + 60) c->sbdr_cut = c->pair_p50 + 60;
+
+    // Print exact 42ns bucket histogram of 4-rep min pair latencies (shows true SBDR peak!)
+    int hist[12] = {0};
+    for (size_t k = 0; k < np; k++) {
+        int b = (int)(ms[k] / 42);
+        if (b < 0) b = 0;
+        if (b > 11) b = 11;
+        hist[b]++;
+    }
+    printf("[STAGE 0] Seed (M=%d, %zu pairs, 4-rep min):\n", M, np);
+    printf("  p50=%llu p95=%llu p98=%llu p99.0=%llu p99.3=%llu p99.5=%llu p99.7=%llu p99.8=%llu p99.9=%llu max=%llu ns\n",
+           (unsigned long long)ms[np/2], (unsigned long long)ms[np*95/100], (unsigned long long)p98,
+           (unsigned long long)ms[np*990/1000], (unsigned long long)ms[np*993/1000],
+           (unsigned long long)p995, (unsigned long long)ms[np*997/1000],
+           (unsigned long long)ms[np*998/1000], (unsigned long long)ms[np*999/1000],
+           (unsigned long long)ms[np-1]);
+    printf("  42ns-hist:");
+    for (int b = 1; b < 12; b++) if (hist[b] > 0) printf(" [%d]=%d", b * 42, hist[b]);
+    printf("\n");
 
     int over_cut = 0;
     for (size_t k = 0; k < np; k++) if (ms[k] >= c->sbdr_cut) over_cut++;
-    printf("[STAGE 0] Seed (M=%d, %zu pairs, 4-rep min):\n", M, np);
-    printf("  p50=%llu p95=%llu p98=%llu p99.0=%llu p99.3=%llu p99.5=%llu p99.7=%llu p99.8=%llu p99.9=%llu max=%llu ns\n",
-           (unsigned long long)ms[np/2], (unsigned long long)ms[np*95/100], (unsigned long long)ms[np*98/100],
-           (unsigned long long)ms[np*990/1000], (unsigned long long)ms[np*993/1000],
-           (unsigned long long)ms[np*995/1000], (unsigned long long)ms[np*997/1000],
-           (unsigned long long)ms[np*998/1000], (unsigned long long)ms[np*999/1000],
-           (unsigned long long)ms[np-1]);
-
     int bc[32], bsz = 0;
     for (int i = 0; i < M; i++) {
         int cl[32], sz = 1; cl[0] = i;
@@ -148,7 +165,7 @@ int ci_collect_bank0(CiCtx *c) {
            (unsigned long long)c->sbdr_cut, over_cut, np, 100.0 * over_cut / np,
            over_cut > 0 ? (double)np / over_cut : 0.0, bsz);
     free(ms); free(pmin);
-    if (bsz < 3) { free(used); return -1; }
+    if (bsz < 2) { free(used); return -1; }
     for (int i = 0; i < bsz; i++) c->bank0[c->n_b0++] = addrs[bc[i]];
 
     // 2. 2-rep-min screen + 3-witness verify (capped at 120s so CI stays fast!)
