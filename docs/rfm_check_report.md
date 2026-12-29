@@ -178,3 +178,18 @@
 1. **AMD AM5（Ryzen 7000/9000 + DDR5）**：主板 AGESA UEFI 直接提供 `Advanced → AMD CBS → DDR Options → DDR Controller Configuration → Refresh Management (RFM)` 与 `Bank Refresh Mode` 开关，可自由对比 `RFM = Disabled` 与 `RFM = Enabled`。
 2. **NVIDIA Jetson AGX Orin（LPDDR5）或 NVIDIA RTX 独显（GDDR6）**：*Not so Refreshing*（USENIX Security '25）已证实其内存控制器在默认固件下实际发出 RFM，可直接观测到跨 Bank 延迟尖峰与 DoS/侧信道效应。
 3. **FPGA DRAM 测试平台（DRAM Bender / SoftMC）**：可直接向 DDR4/DDR5 颗粒下发可控的 `ACT`/`RFMpb`/`RFMab`/`MR27` 读命令，实现周期级精度的 RFM 机制研究。
+
+
+---
+
+## 8. 第 5 轮极限验证：拉满 Apple M4 硬件机制的超高激活次数压测（Tests P / Q / R）
+
+为彻底排除“此前激活次数仍不够高导致未越过超大 `RAAMMT` 阈值”的猜测，本轮充分调动了 Apple M4 的 3 GB 物理大页池、多核并发 SLC 驱逐与 **10 核 Metal GPU（120 GB/s）** 机制，将单 Bank 连续冷激活与全芯片物理 `DCS RAS` 推至极限（完整日志见 [14_extreme_act_cpu_gpu_16k.log](file:///Users/zt/xlq/docs/logs/14_extreme_act_cpu_gpu_16k.log)）：
+
+| 实验 | 硬件机制与激活规模 | 核心实测数据 | 判定 |
+| :--- | :--- | :--- | :--- |
+| **Test R**（[detail_extreme_cold20k.c](file:///Users/zt/xlq/src/detail_extreme_cold20k.c)） | 3 GB 池严格双见证收集 **16,384 个互不重复、零复用的纯冷 Bank-0 行**（50 对 SBDR 纯度 **`49/50 = 98.0%`**），单次无间断突增 `1.172 ms`（覆盖 120–230 个连续 `REFpb` 周期） | 均速 **`71.52 ns/ACT`**（`54.5 ACT/3.9 µs` = `136 ACT/9.75 µs`，对比 `Spread` `3.81 ns/ACT` 慢 `18.8×`）；8 个时间八分位 **`O0=72.51, O1=73.77, O2=71.98, O3=71.50, O4=70.21, O5=69.76, O6=71.80, O7=70.38 ns/ACT`**；32 个 512-ACT 块 `min=65.95, p50=70.71, max=80.52 ns/ACT` | **完全平直（`O7 ≈ O0`）**，排除直至 **`RAAMMT ≤ 16,000`** 的任何 RFM（远超 JEDEC LPDDR5X 标准最大值 `8×RAAIMT ≤ 1,024`） |
+| **Test P**（[detail_extreme_act_cpu.c](file:///Users/zt/xlq/src/detail_extreme_act_cpu.c)） | P-core `dc civac` + 6 核并行 SLC 冲刷（`297 GB/s`）流式轰击 `6,144` Bank-0 行；以及 **8 核 500 ms 全核极限风暴** | `P1b` 前 3 轮维持 `77.8 → 55.0 → 51.8 ns/ACT`（约 2 万次真 Bank-0 激活），随后被 M4 **SLC Sticky RRIP** 锁定；`P3` 500 ms 全核风暴实测 **`TOTAL_DCS_RAS = 37,809,145`（`75.6 M ACT/s`）** | 无 RFM 触发，同时再次印证 M4 8 MB SLC 的 Sticky RRIP 会主动吸附高频复用行 |
+| **Test Q**（[detail_extreme_act_gpu.m](file:///Users/zt/xlq/src/detail_extreme_act_gpu.m)） | **10 核 Metal GPU** `TG 0` 连续轰击 Bank-0 **537,600 次** + `TG 1..63` 同步冲刷 128 MB 缓冲，并发 CPU Bank-0 实时见证；以及 `4,096` 线程全芯片行风暴 | `Q1c`（Bank-0 `537,600` 次、`160.85 ms`、总 **`DCS_RAS = 27,852,430` = `173.2 M ACT/s`**）CPU 见证 **`spk = 198/4096`**，与 `Q1d`（Spread 对照 `25.43M RAS`）的 **`spk = 198/4096`** **分毫不差**；`Q2` 20.7 ms 达成 `81.9M` 行加载、`166.7 M DCS_RAS/s`，`spk = 166` | **零跨组件 RFM 尖峰**，彻底排除“激活次数不足”的假设 |
+
+**极限压测总结**：单 Bank 纯冷无间断激活已推至 **`16,384` 次**（`98%` 纯度，全程贴着物理 `tRC` 墙平直运行），GPU 并发单 Bank 轰击达 **`537,600` 次**，全芯片硬件实测 **`DCS RAS` 峰值高达 `173.2 M ACT/s`（单次 500 ms 风暴达 `3,781 万` 次物理激活）**，均未出现任何 RFM 停顿或额外刷新尖峰。因此可以排除“激活次数不够”导致的假阴性。

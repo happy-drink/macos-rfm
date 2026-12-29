@@ -23,7 +23,10 @@ ALL_TARGETS := \
 	$(BIN)/detail_gpu_metal_rfm \
 	$(BIN)/detail_hot_39us_rfm \
 	$(BIN)/detail_perrow_prac_rfm \
-	$(BIN)/detail_multibank_dcs_rfm
+	$(BIN)/detail_multibank_dcs_rfm \
+	$(BIN)/detail_extreme_act_cpu \
+	$(BIN)/detail_extreme_act_gpu \
+	$(BIN)/detail_extreme_cold20k
 
 .PHONY: all clean
 
@@ -91,6 +94,15 @@ $(BIN)/detail_perrow_prac_rfm: src/detail_perrow_prac_rfm.c src/rfm_infra.c src/
 
 $(BIN)/detail_multibank_dcs_rfm: src/detail_multibank_dcs_rfm.c src/rfm_infra.c src/rfm_stage0.c src/rfm_common.h | $(BIN)
 	$(CC) $(CFLAGS) src/detail_multibank_dcs_rfm.c src/rfm_infra.c src/rfm_stage0.c $(LDFLAGS) -o $@
+
+$(BIN)/detail_extreme_act_cpu: src/detail_extreme_act_cpu.c src/rfm_long_collect.c src/rfm_infra.c src/rfm_common.h | $(BIN)
+	$(CC) $(CFLAGS) src/detail_extreme_act_cpu.c src/rfm_long_collect.c src/rfm_infra.c $(LDFLAGS) -o $@
+
+$(BIN)/detail_extreme_act_gpu: src/detail_extreme_act_gpu.m src/rfm_infra.c src/rfm_stage0.c src/rfm_common.h | $(BIN)
+	$(CC) $(CFLAGS) -fobjc-arc src/detail_extreme_act_gpu.m src/rfm_infra.c src/rfm_stage0.c -framework Metal -framework Foundation $(LDFLAGS) -o $@
+
+$(BIN)/detail_extreme_cold20k: src/detail_extreme_cold20k.c src/rfm_infra.c src/rfm_common.h | $(BIN)
+	$(CC) $(CFLAGS) src/detail_extreme_cold20k.c src/rfm_infra.c $(LDFLAGS) -o $@
 
 clean:
 	rm -rf $(BIN)

@@ -1,0 +1,34 @@
+=== Round 5: Extreme Activation Count Stress Tests (Apple M4 / Mac16,12) ===
+
+--- TEST R: ./bin/detail_extreme_cold20k --ioreport (16,384 100%-Cold Zero-Reuse Pure Bank-0 Burst) ---
+[16K COLLECT] Seed clique=5 (cut=172.6 ns)
+[16K COLLECT] Done in 16.28s: Bank0=16384 distinct cold rows | 50-pair SBDR=49/50 (98.0%)
+
+  Bank0-16K-Cold  : N=16384 | dur=1171.77 us | avg=71.52 ns/ACT ( 54.5 ACT/3.9us) | DCS_RAS=  8355 (0.51/load) CAS= 21076
+    Octiles (ns/ACT): O0=72.51 O1=73.77 O2=71.98 O3=71.50 O4=70.21 O5=69.76 O6=71.80 O7=70.38
+    512-ACT blocks (32): min=65.95 p50=70.71 p95=78.48 max=80.52 ns/ACT
+  Spread-16K-Cold : N=16384 | dur=  62.37 us | avg= 3.81 ns/ACT (1024.5 ACT/3.9us) | DCS_RAS=  3150 (0.19/load) CAS=  6840
+    Octiles (ns/ACT): O0=3.76 O1=3.79 O2=3.66 O3=3.87 O4=3.82 O5=3.71 O6=3.74 O7=3.72
+    512-ACT blocks (32): min=3.50 p50=3.74 p95=3.99 max=4.15 ns/ACT
+
+--- TEST P: ./bin/detail_extreme_act_cpu --ioreport (Pipelined civac + 6 SLC-Thrashers & 500ms All-Core Storm) ---
+[COLLECT] Done in 7.33s: Bank0=6144 | Spread=6144 | 50-pair SBDR=47/50 (94.0%)
+
+[P1a Bank0 civac NO-thrash (SLC)] 8 passes x 6144 = 49152 ACTs | dur=0.93 ms | avg=18.96 ns/ACT | DCS_RAS=13047 (14.0 M/s)
+  Octiles (ns/ACT): O0=70.51 O1=40.81 O2=17.07 O3=7.25 O4=4.49 O5=3.45 O6=4.37 O7=3.39
+[P1b Bank0 civac + 6 SLC-thrash (DRAM!)] 8 passes x 6144 = 49152 ACTs | dur=2.12 ms | avg=43.16 ns/ACT | thrash=297.1 GB/s | DCS_RAS=94700 (44.6 M/s)
+  Octiles (ns/ACT): O0=77.81 O1=54.97 O2=51.80 O3=42.60 O4=39.15 O5=32.57 O6=25.51 O7=20.40
+  512-ACT block dist: p10=21.03 p50=41.42 p95=78.57 p99=82.96 max=82.96 | P0=77.84 P1=55.04 Plast=20.43
+[P2a Bank0 84 passes + civac + thrash] 84 passes x 6144 = 516096 ACTs | dur=5.58 ms | thrash=200.9 GB/s | DCS_RAS=306331 (54.9 M/s)
+  Octiles (ns/ACT): O0=41.42 O1=10.11 O2=8.48 O3=7.08 O4=5.20 O5=4.69 O6=4.53 O7=4.66  [Sticky RRIP locks into SLC]
+[P3 500ms All-Core Extreme DCS_RAS Storm]
+  Storm 500ms: B0_witness=1858750 loads | p50=301.3 p95=470.4 p99=596.7 p99.9=813.3 max=903.0 ns | spk=520/4096 (12.70%) | TOTAL_DCS_RAS=37285696 (74.6 M ACT/s!)
+  (Prior run P3: B0_witness=1812070 loads | TOTAL_DCS_RAS=37809145, 75.6 M ACT/s!)
+
+--- TEST Q: ./bin/detail_extreme_act_gpu --ioreport (10-Core Metal GPU Extreme ACT Bombardment) ---
+[STAGE 0] Done in 5.54s: Bank0=1792 | Spread=1792 | 50-pair SBDR=44/50 (88.0%)
+  Q1a B0 10x (no GPU thrash)         |   17920 ops | gpu=  0.54 ms ( 30.3 ns/op) | RAS=  217686 (401.2 M/s)
+  Q1b B0 10x (+63 GPU thrash TGs)    |   17920 ops | gpu=  5.10 ms (284.4 ns/op) | RAS=  350059 ( 68.7 M/s)
+  Q1c B0 300x (537k ACTs + Witness)  |  537600 ops | gpu=160.85 ms (299.2 ns/op) | RAS=27852430 (173.2 M/s) | CPU_B0(4096): p50=33.6 p99=256.1 max=1021.9 spk=198
+  Q1d Spread 300x (Control + Wit)    |  537600 ops | gpu=143.22 ms (266.4 ns/op) | RAS=25432958 (177.6 M/s) | CPU_B0(4096): p50=33.6 p99=250.1 max=609.7  spk=198
+  Q2  GPU Storm: 4096x20000 = 81.9M row loads in 20.7 ms | CPU_B0(4096): p50=33.7 p99=204.3 max=404.1 spk=166 | TOTAL_DCS_RAS=3453836 (166.7 M ACT/s!)
