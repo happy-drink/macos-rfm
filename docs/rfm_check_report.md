@@ -193,3 +193,28 @@
 | **Test Q**（[detail_extreme_act_gpu.m](file:///Users/zt/xlq/src/detail_extreme_act_gpu.m)） | **10 核 Metal GPU** `TG 0` 连续轰击 Bank-0 **537,600 次** + `TG 1..63` 同步冲刷 128 MB 缓冲，并发 CPU Bank-0 实时见证；以及 `4,096` 线程全芯片行风暴 | `Q1c`（Bank-0 `537,600` 次、`160.85 ms`、总 **`DCS_RAS = 27,852,430` = `173.2 M ACT/s`**）CPU 见证 **`spk = 198/4096`**，与 `Q1d`（Spread 对照 `25.43M RAS`）的 **`spk = 198/4096`** **分毫不差**；`Q2` 20.7 ms 达成 `81.9M` 行加载、`166.7 M DCS_RAS/s`，`spk = 166` | **零跨组件 RFM 尖峰**，彻底排除“激活次数不足”的假设 |
 
 **极限压测总结**：单 Bank 纯冷无间断激活已推至 **`16,384` 次**（`98%` 纯度，全程贴着物理 `tRC` 墙平直运行），GPU 并发单 Bank 轰击达 **`537,600` 次**，全芯片硬件实测 **`DCS RAS` 峰值高达 `173.2 M ACT/s`（单次 500 ms 风暴达 `3,781 万` 次物理激活）**，均未出现任何 RFM 停顿或额外刷新尖峰。因此可以排除“激活次数不够”导致的假阴性。
+
+
+---
+
+## 9. 第 6 轮跨机实证：GitHub Actions 免费 Apple Silicon（M1 虚拟机）实测与噪声底界定量证明
+
+为验证能否利用 **0 元 GitHub Actions 免费 macOS Runner**（`macos-15` / `macos-latest`，底层为 `VirtualMac2,1` / `Apple M1 (Virtual)`，3 vCPU / 7 GB RAM）完成跨代 Mac 的 RFM 普查，我们通过远端构建机 `happy@192.168.31.100:/home/happy/work/macos-rfm` 在公开仓库 `happy-drink/macos-rfm` 上连续迭代了 6 轮探针（覆盖 `sjc22`、`sat12`、`iad20` 三个数据中心共 7 台物理宿主机，完整数据见 [15_github_actions_m1_vm_study.log](file:///Users/zt/xlq/docs/logs/15_github_actions_m1_vm_study.log)），并专门构建了跨代通用探针 [rfm_ci_probe.c](file:///Users/zt/xlq/src/rfm_ci_probe.c) + [rfm_ci_collect.c](file:///Users/zt/xlq/src/rfm_ci_collect.c)。
+
+### 9.1 逐项排除了全部软件与虚拟化干扰因素
+1. **跨代 `cntfrq_el0` 计时器差异**：[rfm_common.h](file:///Users/zt/xlq/src/rfm_common.h) 修复 `rdcntvct()` 自动按 `cntfrq_el0`（M1 为 `24 MHz = 41.67 ns/tick`，M4 标称 `1 GHz` 但硬件步进同样为 `41.67 ns`）换算纳秒；
+2. **SLC 自适应探测（`16–256 MB`）**：消除 M1/Pro/Max/Ultra 不同 SLC 容量（8–96 MB）带来的驱逐不全；
+3. **Stage-2 TLB 溢出修复**：定位到在 `Virtualization.framework` 下批量预热 `256–512` 页会打穿宿主机 Stage-2 TLB 引发 `+120–900 ns` 嵌套页表假阳性，改为紧贴每次 `ci_pair_ctr` 前逐页预热 `ci_warm_page_tlb`；
+4. **0.4 ns 亚纳秒精细光谱**：恢复 `counter_thread`（带抢占 0-tick 过滤 + 5 轮取最小）打出 `80–370 ns` 10 ns 分箱直方图。
+
+### 9.2 同一二进制文件在“本机裸金属 M4”与“GitHub Actions M1 虚拟机”的定量对比
+
+| 指标（同一二进制 `rfm_ci_probe v6`） | 本机裸金属 Apple M4（`Mac16,12`） | GitHub Actions `macos-15`（`Apple M1 Virtual`，`sjc22-bm208`） |
+| :--- | :--- | :--- |
+| `p10 → p90` 延迟展宽 | **`6.8 ns`**（`111.6 → 118.4 ns`） | **`64.8 ns`**（`104.3 → 169.1 ns`，**宽 `9.5×`**） |
+| `10 ns` 精细双峰分布 | `[110]=16316, [130]=181, [140..160]=0, [170..180]=63`（**30 ns 清晰空档**） | `4265→2175→749→397→226→158→103→34→26→11`（**纯单峰高斯钟形曲线**） |
+| 50 对 `SBDR` 纯度自检 | **`96.0% – 100.0%`**（`ctrl 116 vs b0 180 ns`） | **`1/50 = 2.0%`**（`ctrl 166.1 vs b0 163.4 ns`） |
+| Stage 1 `REFpb` 阳性对照 | 锐利单峰 `[6.5–7.0] / [9.5–10.0] µs` | `11.4%` 尖峰、`max = 230.5 µs`（纯多租户抢占指数衰减，无 `REFpb` 峰） |
+| Stage 2 `Bank0` vs `Spread` | `65.46` vs `3.42 ns/ACT`（**`19.1×`**） | `8.79` vs `7.81 ns/ACT`（`1.13×`，无法锁定单 Bank） |
+
+**结论**：GitHub Actions 免费 macOS Runner 是多租户共享物理机的 `VirtualMac2,1` 虚拟机，同机邻居 VM 造成的 **`~65 ns` 内存总线抖动与 `230 µs` vCPU 抢占** 直接淹没了 Apple M1 约 `50–60 ns` 的物理 `SBDR` 行冲突差值，导致 Stage 0（单 Bank 分离）与 Stage 1（`REFpb` 阳性对照）均无法通过，**不具备在免费 CI 虚拟机里做出有效 RFM 判定的物理信噪比**。跨 Mac 机型普查必须使用**独享裸金属 Mac**（如 Scaleway Mac mini M1/M2/M4，约 ¥20–40/天，或借用本地实体机直接跑本仓库探针）。

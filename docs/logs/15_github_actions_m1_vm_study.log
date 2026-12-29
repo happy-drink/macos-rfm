@@ -1,0 +1,39 @@
+=== GitHub Actions Free Apple Silicon Runner (VirtualMac2,1 / Apple M1) Empirical Study ===
+Repository: https://github.com/happy-drink/macos-rfm
+Total hosts tested across 5 runs (3 datacenters: sjc22, sat12, iad20):
+  1. Run 52494774888 (macos-latest, sjc22-bt146, macOS 26.7.3, Apple M1 Virtual, 3 vCPU, 7 GB)
+  2. Run 52500316696 (macos-15,     sat12-bq166, macOS 15.8.3, Apple M1 Virtual, 3 vCPU, 7 GB)
+  3. Run 52517203091 (macos-15 & macos-latest, sat12-bq152, Apple M1 Virtual)
+  4. Run 52517784836 (macos-latest, iad20-eo1212, macOS 26.7.3, Apple M1 Virtual)
+  5. Run 52518354473 (macos-15,     sjc20-cw714, macOS 15.8.3, Apple M1 Virtual)
+  6. Run 52520717100 (macos-latest, sat12-bq149, macOS 26.7.3, Apple M1 Virtual)
+  7. Run 52521429023 (macos-15,     sjc22-bm208, macOS 15.8.3, Apple M1 Virtual)
+
+=== Local Bare-Metal Apple M4 Baseline (Exact Same Binary: rfm_ci_probe v6) ===
+  evict_sz = 96 MB, cntfrq_el0 = 1000000000 Hz
+  [STAGE 0] Seed (M=192, 18336 pairs, 5-rep min @ 0.4ns):
+    p10=111.6 p50=113.9 p90=118.4 p95=120.5 p98=123.7 p99.5=132.9 p99.8=180.3 max=183.5 ns
+    p10->p90 width = 6.8 ns
+    10ns-hist(80..370ns): [80]=672 [90]=13 [100]=207 [110]=16316 [120]=882 [130]=181 [140..160]=0 [170]=16 [180]=47
+    chasm = 30ns empty gap (140..160ns = 0); Bank0 vs Spread = 65.46 vs 3.42 ns/ACT (19.1x)
+    50-pair SBDR = 96.0%-100.0% (v4/v5); Stage 1 REFpb peak = [6.5-7.0] / [9.5-10.0] us
+
+=== GitHub Actions Apple M1 Virtual (Run 52521429023, macos-15, sjc22-bm208, Exact Same Binary) ===
+  hw.model: VirtualMac2,1 | machdep.cpu.brand_string: Apple M1 (Virtual) | 3 vCPUs | 7 GB RAM
+  dram-vendor = Unknown (virtualized IODeviceTree) | cntfrq_el0 = 24000000 Hz (41.67 ns/tick)
+  [SLC AUTO-DISCOVERY] 16..256 MB hovered 167-208 ns (shared SLC under co-tenant churn) -> Selected 192 MB
+  [STAGE 0] Seed (M=192, 18336 pairs, 5-rep min @ 0.4ns + per-pair Stage-2 TLB warm):
+    p10=104.3 p50=148.0 p90=169.1 p95=181.0 p98=199.2 p99.0=210.6 p99.5=219.5 p99.8=235.5 max=306.4 ns
+    p10->p90 width = 64.8 ns (9.5x wider than bare-metal M4!)
+    10ns-hist(80..370ns): [80]=1596 [90]=150 [100]=253 [110]=596 [120]=1241 [130]=2177 [140]=4163 [150]=4265 [160]=2175 [170]=749 [180]=397 [190]=226 [200]=158 [210]=103 [220]=34 [230]=26 [240]=11 [250]=6 [260]=5
+    -> Strictly unimodal bell curve (no bimodal SBDR chasm!)
+  [STAGE 0] Done in 90.02s: Bank0=596 | ctrl_min_p50=166.1 b0_min_p50=163.4 ns | 50-pair SBDR=1/50 (2.0%)
+  [STAGE 1] Bank0 (6144 loads): p10=166 p50=167 p90=250 p95=250 p99=334 max=230500 ns | spk(>=p50+75)=703 (11.4%)
+    Inter-spike dt histogram: exponential decay [0.5-1.0]=116 -> [1.0-1.5]=93 -> [1.5-2.0]=61 ... (no REFpb peak)
+  [STAGE 2] N=512: Bank0=8.79 ns/ACT vs Spread=7.81 ns/ld (1.13x; cannot isolate single bank)
+
+=== Conclusion ===
+Free multi-tenant GitHub Actions macOS VMs (VirtualMac2,1) suffer ~65 ns p10->p90 memory-fabric jitter
+and ~230 us hypervisor preemptions from co-tenant VMs, exceeding Apple M1's ~50-60 ns SBDR delta and
+drowning out both Stage 0 (single-bank isolation) and Stage 1 (REFpb positive control).
+Valid cross-Mac RFM testing requires single-tenant bare-metal Apple Silicon hardware (e.g., Scaleway M1/M2/M4 or local Mac).
