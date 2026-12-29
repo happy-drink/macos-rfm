@@ -1,0 +1,49 @@
+=== Round 6: Final Blind-Spot Closures on Bare-Metal Apple M4 (Tests S, T, U) ===
+
+--- TEST U: ./bin/detail_superpage_hash (2MB Superpage, Bit-Hash & Cold WRITE vs READ Burst) ---
+  VM_FLAGS_SUPERPAGE_SIZE_2MB: NOT SUPPORTED / DENIED (16KB-page user allocations only)
+  Single-bit pair(0, 2^b) latencies (9-rep median):
+    bit  7 (   128 B):  43.5 ns (partner-line auto-prefetch)
+    bit  8 (   256 B): 188.7 ns (first cross-DCS/bank boundary)
+    bit  9..12 (512..4096 B): 155.8-164.6 ns
+    bit 13 (  8192 B):  43.5 ns (warm_tlb offset)
+    bit 14..20 (16KB..1MB): 153.4-160.6 ns
+  Stage 0: Bank0=1792 | 50-pair SBDR=50/50 (100.0%)
+  Cold Bank-0 WRITE (RFO + dirty) vs READ Burst Sweep:
+    N= 128: B0_WR=66.86 | B0_RD=67.38 | SP_WR=7.16 ns/op
+    N= 256: B0_WR=66.41 | B0_RD=63.54 | SP_WR=5.04 ns/op
+    N= 512: B0_WR=66.60 | B0_RD=65.71 | SP_WR=4.39 ns/op
+    N=1024: B0_WR=68.56 | B0_RD=65.55 | SP_WR=4.15 ns/op
+    N=1536: B0_WR=66.96 | B0_RD=65.08 | SP_WR=3.93 ns/op
+    N=1792: B0_WR=65.24 | B0_RD=65.35 | SP_WR=3.84 ns/op
+
+--- TEST S: ./bin/detail_slc_evset_perrow_prac --ioreport (True DRAM Same-2-Row PRAC/ABO Hammer) ---
+  Stage 0: Bank0=1792 | 50-pair SBDR=49/50 (98.0%) | dom=F6
+  S1 Full SLC+Victim-Buffer Eviction Calibration (Bank0_SBDR ref=182.0 ns, DiffDCS ref=119.8 ns):
+    evict=24MB x1 ( 347.9 us) -> pair(bA,bB)= 52.0 ns [SLC Victim Buffer!]
+    evict=32MB x1 ( 502.2 us) -> pair(bA,bB)=115.2 ns [Partial SLC/VB]
+    evict=40MB x1 ( 645.2 us) -> pair(bA,bB)=123.4 ns [Partial SLC/VB]
+    evict=48MB x2 (1638.9 us) -> pair(bA,bB)=181.0 ns [TRUE DRAM SBDR!]
+  S2 2048 TRUE DRAM Same-2-Row Pairs (4096 real ACTs on exact same 2 rows bA<->bB):
+    Bank0-Same2Rows(bA<->bB): dur=3469.1 ms | p10=171.9 p50=188.3 p95=198.1 p99=276.2 p99.9=343.6 max=6289.7 ns | >+100: 17 >+180: 2 | DCS_RAS=110761433
+      Quartiles: Q1=188.3 Q2=188.3 Q3=188.1 Q4=187.0 ns
+    DiffDCS-Control(dA<->dB): dur=3459.5 ms | p10=111.5 p50=121.2 p95=170.2 p99=238.6 p99.9=270.2 max=275.6 ns  | >+100: 31 >+180: 0 | DCS_RAS=108708357
+      Quartiles: Q1=122.0 Q2=120.9 Q3=121.2 Q4=121.2 ns
+
+--- TEST T: ./bin/detail_gpu_cpu_hot_39us --ioreport (Dual 10-Core GPU + 8-Core CPU Thermal Stress) ---
+  Stage 0: Bank0=1792 | 50-pair SBDR=49/50 (98.0%) | dom=F6
+  5-Step Thermal REFpb Ladder (dual 10-core GPU + 8-core CPU burn, 40s):
+    t= 0s (warm start):  REFpb peak = 6.62 us (50/60 hits in +-0.25us)
+    t= 8s (GPU+CPU hot): REFpb peak = 5.12 us (50/61 hits in +-0.25us)
+    t=16s (GPU+CPU hot): REFpb peak = 7.88 us (10/21 hits)
+    t=24s (GPU+CPU hot): REFpb peak = 3.88 us (4/17 hits)  <-- 5th plateau = JEDEC 1x 3.90us!
+    t=32s (GPU+CPU hot): REFpb peak = 3.88 us (9/24 hits)  <-- locked at 3.88us!
+    t=40s (GPU+CPU hot): REFpb peak = 3.88 us (6/13 hits)  <-- locked at 3.88us!
+  Peak-Temperature (3.88us MR4) Bank0 Burst Sweep (N=64..1792):
+    HOT Bank0 N=  64: T_p50=  4.12 us | 64.45 ns/ACT (60.5 ACT/3.9us)
+    HOT Bank0 N= 128: T_p50=  8.29 us | 64.78 ns/ACT (60.2 ACT/3.9us)
+    HOT Bank0 N= 256: T_p50= 16.96 us | 66.24 ns/ACT (58.9 ACT/3.9us)
+    HOT Bank0 N= 512: T_p50= 34.14 us | 66.69 ns/ACT (58.5 ACT/3.9us)
+    HOT Bank0 N=1024: T_p50= 67.78 us | 66.20 ns/ACT (58.9 ACT/3.9us)
+    HOT Bank0 N=1536: T_p50=101.26 us | 65.93 ns/ACT (59.2 ACT/3.9us)
+    HOT Bank0 N=1792: T_p50=117.07 us | 65.33 ns/ACT (59.7 ACT/3.9us)

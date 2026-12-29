@@ -218,3 +218,16 @@
 | Stage 2 `Bank0` vs `Spread` | `65.46` vs `3.42 ns/ACT`（**`19.1×`**） | `8.79` vs `7.81 ns/ACT`（`1.13×`，无法锁定单 Bank） |
 
 **结论**：GitHub Actions 免费 macOS Runner 是多租户共享物理机的 `VirtualMac2,1` 虚拟机，同机邻居 VM 造成的 **`~65 ns` 内存总线抖动与 `230 µs` vCPU 抢占** 直接淹没了 Apple M1 约 `50–60 ns` 的物理 `SBDR` 行冲突差值，导致 Stage 0（单 Bank 分离）与 Stage 1（`REFpb` 阳性对照）均无法通过，**不具备在免费 CI 虚拟机里做出有效 RFM 判定的物理信噪比**。跨 Mac 机型普查必须使用**独享裸金属 Mac**（如 Scaleway Mac mini M1/M2/M4，约 ¥20–40/天，或借用本地实体机直接跑本仓库探针）。
+
+
+---
+
+## 10. 第 7 轮收官深测：击穿 SLC Victim Buffer 的真同 2 行 PRAC 锤击、5 档温控突破 `3.88 µs`（MR4 1×）与冷写突增（Tests S / T / U）
+
+为彻底封死最后 3 个物理盲区（单行重复激活 PRAC/ABO、高温 `3.90 µs` MR4 刷新档位、冷写 RFO + 2 MB 大页位哈希），本轮在本机裸金属 Apple M4 上完成了 3 组新实验（原始日志见 [16_perrow_prac_superpage_39us_hot.log](file:///Users/zt/xlq/docs/logs/16_perrow_prac_superpage_39us_hot.log)）：
+
+| 探针 | 实验设计与盲区封堵 | 关键实测结果 | 结论 |
+| :--- | :--- | :--- | :--- |
+| **Test S**（[detail_slc_evset_perrow_prac.c](file:///Users/zt/xlq/src/detail_slc_evset_perrow_prac.c)） | 标定完整击穿 8 MB SLC + **SLC Victim Buffer** 的最小驱逐规模（`24 MB→52 ns` 落入 Victim Buffer，`48 MB×2→181.0 ns` 100% 真 DRAM SBDR），随后对**完全相同的 2 个 Bank-0 物理行** `bA <-> bB` 连续锤击 **`2,048` 对（`4,096` 次真实物理行激活）**，同步 `IOReport DCS RAS` 并与 `DiffDCS` 对照 | `Bank0-Same2Rows(bA<->bB)`：`p50=188.3 ns`，四分位 **`Q1=188.3 / Q2=188.3 / Q3=188.1 / Q4=187.0 ns`**，`>+100 ns` 尖峰仅 **`17/2048 (0.83%)`**（甚至低于 `DiffDCS` 对照组的 **`31/2048 = 1.51%`**），总 **`DCS_RAS = 1.108 亿`** | **完全平直，排除单行级 PRAC / ABO / DRFM 激活计数停顿** |
+| **Test T**（[detail_gpu_cpu_hot_39us.m](file:///Users/zt/xlq/src/detail_gpu_cpu_hot_39us.m)） | **10 核 Metal GPU + 8 核 CPU 同步 40 秒双烤**，尝试突破纯 CPU 时的 `5.04 µs` 限制，并在最高温瞬间执行 `N = 64..1,792` 纯冷 Bank-0 突增 | 成功打通 Apple M4 完整的 **5 档离散温控 `REFpb` 阶梯**：`9.76 → 7.76–7.81 → 6.62 → 5.12 →` **`3.88 µs`（`t=24s/32s/40s` 连续锁死在标准 JEDEC 1× `3.90 µs` 高温 MR4！）**；在 `3.88 µs` 高温态下 `Bank0 N=64..1792` 仍全程稳定在 **`64.45–66.69 ns/ACT`**（`58.5–60.5 ACT/3.9 µs`） | **首次实测确认第 5 档 `3.88 µs` 高温刷新，且高温 MR4 下依然 0 RFM** |
+| **Test U**（[detail_superpage_hash.c](file:///Users/zt/xlq/src/detail_superpage_hash.c)） | 检测 macOS ARM64 `VM_FLAGS_SUPERPAGE_SIZE_2MB` 支持性、单比特延迟扫描，以及 `50/50 (100%)` 纯度下的 **纯冷 Bank-0 WRITE（RFO+脏回写）vs READ** 突增对比（`N=128..1,792`） | `VM_FLAGS_SUPERPAGE_SIZE_2MB` 在用户态被内核拒绝；`Bank0 WRITE`（`65.24–68.56 ns/ACT`）与 `Bank0 READ`（`63.54–67.38 ns/ACT`）曲线完全重合（`Spread WRITE = 3.84 ns/wr`） | 排除写请求/RFO 专属触发的 RFM 路径 |

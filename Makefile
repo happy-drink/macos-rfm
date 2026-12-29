@@ -27,7 +27,10 @@ ALL_TARGETS := \
 	$(BIN)/detail_extreme_act_cpu \
 	$(BIN)/detail_extreme_act_gpu \
 	$(BIN)/detail_extreme_cold20k \
-	$(BIN)/rfm_ci_probe
+	$(BIN)/rfm_ci_probe \
+	$(BIN)/detail_slc_evset_perrow_prac \
+	$(BIN)/detail_superpage_hash \
+	$(BIN)/detail_gpu_cpu_hot_39us
 
 .PHONY: all clean
 
@@ -107,6 +110,15 @@ $(BIN)/detail_extreme_cold20k: src/detail_extreme_cold20k.c src/rfm_infra.c src/
 
 $(BIN)/rfm_ci_probe: src/rfm_ci_probe.c src/rfm_ci_collect.c src/rfm_infra.c src/rfm_common.h | $(BIN)
 	$(CC) $(CFLAGS) src/rfm_ci_probe.c src/rfm_ci_collect.c src/rfm_infra.c $(LDFLAGS) -o $@
+
+$(BIN)/detail_slc_evset_perrow_prac: src/detail_slc_evset_perrow_prac.c src/rfm_infra.c src/rfm_stage0.c src/rfm_common.h | $(BIN)
+	$(CC) $(CFLAGS) src/detail_slc_evset_perrow_prac.c src/rfm_infra.c src/rfm_stage0.c $(LDFLAGS) -o $@
+
+$(BIN)/detail_superpage_hash: src/detail_superpage_hash.c src/rfm_infra.c src/rfm_stage0.c src/rfm_common.h | $(BIN)
+	$(CC) $(CFLAGS) src/detail_superpage_hash.c src/rfm_infra.c src/rfm_stage0.c $(LDFLAGS) -o $@
+
+$(BIN)/detail_gpu_cpu_hot_39us: src/detail_gpu_cpu_hot_39us.m src/rfm_infra.c src/rfm_stage0.c src/rfm_common.h | $(BIN)
+	$(CC) $(CFLAGS) -fobjc-arc src/detail_gpu_cpu_hot_39us.m src/rfm_infra.c src/rfm_stage0.c -framework Metal -framework Foundation $(LDFLAGS) -o $@
 
 clean:
 	rm -rf $(BIN)
