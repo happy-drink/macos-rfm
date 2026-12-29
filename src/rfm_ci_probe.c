@@ -1,14 +1,17 @@
 #include "rfm_common.h"
 #include <unistd.h>
 
-#define CI_TARGET_B0   2048
+#define CI_TARGET_B0   1024
+#define CI_TBUF_MAX    (256UL * 1024 * 1024)
 
 typedef struct {
     uint8_t *buf;
     uint8_t *tbuf;
+    size_t evict_sz;
+    int evict_passes;
     uint64_t pair_p50;
-    uint64_t pair_p98;
-    uint64_t pair_p995;
+    uint64_t pair_p99;
+    uint64_t pair_p999;
     uint64_t sbdr_cut;
     uint8_t *bank0[CI_TARGET_B0];
     int n_b0;
@@ -16,6 +19,7 @@ typedef struct {
     int n_sp;
 } CiCtx;
 
+void ci_evict(CiCtx *c);
 int ci_collect_bank0(CiCtx *c);
 
 static inline uint64_t ci_single_vct(uint8_t *addr) {
@@ -48,10 +52,51 @@ static uint64_t ci_burst_slice(uint8_t **addrs, int start, int len) {
 }
 
 static uint64_t med_arr(uint64_t *a, int n) {
-    uint64_t t[64]; int m = n < 64 ? n : 64;
+    uint64_t t[128]; int m = n < 128 ? n : 128;
     memcpy(t, a, (size_t)m * sizeof(uint64_t));
     qsort(t, (size_t)m, sizeof(uint64_t), cmp_u64);
     return t[m / 2];
+}
+
+static void auto_size_slc(CiCtx *c) {
+    printf("=== SLC SIZE AUTO-DISCOVERY (64-page cold median after eviction) ===\n");
+    uint8_t *pts[64];
+    for (int i = 0; i < 64; i++) pts[i] = c->buf + (size_t)(200 + i * 37) * PAGE_SZ;
+    // Warm CPU frequency first
+    c->evict_sz = 64UL * 1024 * 1024; c->evict_passes = 1;
+    for (int w = 0; w < 4; w++) ci_evict(c);
+
+    const size_t mbs[] = {16, 32, 48, 64, 96, 128, 192, 256};
+    uint64_t lats[8];
+    for (int mi = 0; mi < 8; mi++) {
+        c->evict_sz = mbs[mi] * 1024UL * 1024UL;
+        c->evict_passes = (mbs[mi] <= 64) ? 2 : 1;
+        // Bring all 64 targets hot into L1/L2/SLC first
+        for (int i = 0; i < 64; i++) g_sink += *(volatile uint64_t *)pts[i];
+        asm volatile("dsb sy\n\tisb" ::: "memory");
+        uint64_t e0 = rdcntvct();
+        ci_evict(c);
+        uint64_t e1 = rdcntvct();
+        warm_tlb(pts, 64);
+        uint64_t ls[64];
+        for (int i = 0; i < 64; i++) ls[i] = ci_single_vct(pts[i]);
+        qsort(ls, 64, sizeof(uint64_t), cmp_u64);
+        lats[mi] = ls[32];
+        printf("  evict=%3zu MB (%d pass, %5.2f ms) -> target_p50=%4llu ns (p90=%4llu ns)\n",
+               mbs[mi], c->evict_passes, (double)(e1 - e0) / 1e6,
+               (unsigned long long)lats[mi], (unsigned long long)ls[57]);
+    }
+    // Pick smallest >=48MB that reaches >= 90% of the 256MB DRAM plateau!
+    uint64_t plateau = lats[7];
+    if (lats[6] > plateau) plateau = lats[6];
+    int pick = 7;
+    for (int mi = 2; mi < 8; mi++) {
+        if (lats[mi] * 10 >= plateau * 9) { pick = mi; break; }
+    }
+    c->evict_sz = mbs[pick] * 1024UL * 1024UL;
+    c->evict_passes = (mbs[pick] <= 64) ? 2 : 1;
+    printf("  -> Selected evict_sz = %zu MB (%d pass), DRAM plateau = %llu ns\n\n",
+           mbs[pick], c->evict_passes, (unsigned long long)plateau);
 }
 
 static void run_stage1_ref(CiCtx *c) {
@@ -61,7 +106,7 @@ static void run_stage1_ref(CiCtx *c) {
     uint64_t *ts = malloc((size_t)(12 * NS) * sizeof(uint64_t));
     int n_ls = 0;
     for (int tr = 0; tr < 12; tr++) {
-        evict_all_caches(c->tbuf); warm_tlb(c->bank0, NS);
+        ci_evict(c); warm_tlb(c->bank0, NS);
         uint64_t t_base = rdcntvct();
         for (int i = 0; i < NS; i++) {
             uint64_t t_now = rdcntvct() - t_base;
@@ -74,7 +119,7 @@ static void run_stage1_ref(CiCtx *c) {
     memcpy(sr, ls, (size_t)n_ls * sizeof(uint64_t));
     qsort(sr, (size_t)n_ls, sizeof(uint64_t), cmp_u64);
     uint64_t p50 = sr[n_ls / 2];
-    uint64_t spk_thr = p50 + 75; // >= +2 ticks (83.3ns) captures REFpb on 24MHz CNTVCT!
+    uint64_t spk_thr = p50 + 75;
     int bins[24] = {0}, spk_cnt = 0;
     uint64_t prev_t = 0; int prev_tr = -1;
     for (int i = 0; i < n_ls; i++) {
@@ -83,13 +128,13 @@ static void run_stage1_ref(CiCtx *c) {
             int tr = (int)(ts[i] / 1000000000ULL);
             uint64_t t = ts[i] % 1000000000ULL;
             if (tr == prev_tr && t > prev_t) {
-                int b = (int)((t - prev_t) / 500); // 0.5us bins up to 12us
+                int b = (int)((t - prev_t) / 500);
                 if (b >= 0 && b < 24) bins[b]++;
             }
             prev_tr = tr; prev_t = t;
         }
     }
-    printf("  Bank0 (%d loads): p10=%llu p50=%llu p90=%llu p95=%llu p99=%llu max=%llu ns | spk(>=p50+100)=%d\n",
+    printf("  Bank0 (%d loads): p10=%llu p50=%llu p90=%llu p95=%llu p99=%llu max=%llu ns | spk(>=p50+75)=%d\n",
            n_ls, (unsigned long long)sr[n_ls/10], (unsigned long long)p50,
            (unsigned long long)sr[n_ls*9/10], (unsigned long long)sr[n_ls*95/100],
            (unsigned long long)sr[n_ls*99/100], (unsigned long long)sr[n_ls-1], spk_cnt);
@@ -102,15 +147,15 @@ static void run_stage1_ref(CiCtx *c) {
 static void run_stage2_burst(CiCtx *c) {
     printf("\n=== STAGE 2: Bank0 vs Spread Burst-Length Sweep (15-rep median CNTVCT) ===\n");
     printf("  %5s | %9s %8s %8s | %9s %8s | %7s\n", "N", "B0_us", "ns/ACT", "dT/dN", "SP_us", "ns/ld", "ACT/3.9");
-    const int Ns[] = {16, 32, 64, 128, 256, 384, 512, 768, 1024, 1536, 2048};
+    const int Ns[] = {16, 32, 64, 128, 256, 384, 512, 768, 1024};
     double prev_b = 0; int prev_n = 0;
-    for (int ni = 0; ni < 11; ni++) {
+    for (int ni = 0; ni < 9; ni++) {
         int N = Ns[ni]; if (N > c->n_b0) break;
         uint64_t bts[15], sts[15];
         for (int r = 0; r < 15; r++) {
-            evict_all_caches(c->tbuf); warm_tlb(c->bank0, N); warm_ptrs(c->bank0, N);
+            ci_evict(c); warm_tlb(c->bank0, N); warm_ptrs(c->bank0, N);
             bts[r] = ci_burst_slice(c->bank0, 0, N);
-            evict_all_caches(c->tbuf); warm_tlb(c->spread, N); warm_ptrs(c->spread, N);
+            ci_evict(c); warm_tlb(c->spread, N); warm_ptrs(c->spread, N);
             sts[r] = ci_burst_slice(c->spread, 0, N);
         }
         double b_ns = (double)med_arr(bts, 15), s_ns = (double)med_arr(sts, 15);
@@ -119,40 +164,31 @@ static void run_stage2_burst(CiCtx *c) {
                N, b_ns / 1000.0, b_ns / N, dtdn, s_ns / 1000.0, s_ns / N, 3900.0 / (b_ns / N));
         prev_b = b_ns; prev_n = N;
     }
-
-    // Octile profile across full Bank0 pool (check if tail slows down due to RFM/RAAMMT!)
-    int N = (c->n_b0 / 8) * 8;
-    int osz = N / 8;
-    double oct[8] = {0};
-    for (int r = 0; r < 9; r++) {
-        evict_all_caches(c->tbuf); warm_tlb(c->bank0, N); warm_ptrs(c->bank0, N);
-        for (int o = 0; o < 8; o++) oct[o] += (double)ci_burst_slice(c->bank0, o * osz, osz) / (double)osz;
+    int N = (c->n_b0 / 8) * 8, osz = N / 8;
+    if (osz >= 8) {
+        double oct[8] = {0};
+        for (int r = 0; r < 9; r++) {
+            ci_evict(c); warm_tlb(c->bank0, N); warm_ptrs(c->bank0, N);
+            for (int o = 0; o < 8; o++) oct[o] += (double)ci_burst_slice(c->bank0, o * osz, osz) / (double)osz;
+        }
+        printf("  Full Bank0 (%d rows, %d/octile) Octiles (ns/ACT):", N, osz);
+        for (int o = 0; o < 8; o++) printf(" O%d=%.2f", o, oct[o] / 9.0);
+        printf("\n");
     }
-    printf("  Full Bank0 (%d rows, %d/octile) Octiles (ns/ACT):", N, osz);
-    for (int o = 0; o < 8; o++) printf(" O%d=%.2f", o, oct[o] / 9.0);
-    printf("\n");
 }
 
 int main(void) {
     pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
     uint64_t frq = 0; asm volatile("mrs %0, cntfrq_el0" : "=r"(frq));
-    printf("[CI-RFM v2] cntfrq_el0 = %llu Hz (%.2f ns/tick)\n", (unsigned long long)frq, 1e9 / (double)frq);
+    printf("[CI-RFM v3] cntfrq_el0 = %llu Hz (%.2f ns/tick)\n", (unsigned long long)frq, 1e9 / (double)frq);
 
     CiCtx ctx; memset(&ctx, 0, sizeof(ctx));
     ctx.buf  = mmap(NULL, MAIN_BUF_SZ, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0);
-    ctx.tbuf = mmap(NULL, TBUF_SZ,     PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0);
-    for (size_t i = 0; i < TBUF_SZ; i += PAGE_SZ) ctx.tbuf[i] = (uint8_t)i;
+    ctx.tbuf = mmap(NULL, CI_TBUF_MAX, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0);
+    for (size_t i = 0; i < CI_TBUF_MAX; i += PAGE_SZ) ctx.tbuf[i] = (uint8_t)i;
     for (size_t i = 0; i < MAIN_BUF_SZ; i += PAGE_SZ) ctx.buf[i] = (uint8_t)((i >> 14) ^ 0x5A);
 
-    // Eviction sanity check (L1 hot vs 48MB evicted)
-    uint8_t *p0 = ctx.buf + 100 * PAGE_SZ;
-    g_sink += *(volatile uint64_t *)p0;
-    uint64_t hot[9], cold[9];
-    for (int r = 0; r < 9; r++) hot[r] = ci_single_vct(p0);
-    for (int r = 0; r < 9; r++) { evict_all_caches(ctx.tbuf); warm_tlb(&p0, 1); cold[r] = ci_single_vct(p0); }
-    printf("[EVICT CHECK] Hot_p50=%llu ns | Cold_48MB_p50=%llu ns\n",
-           (unsigned long long)med_arr(hot, 9), (unsigned long long)med_arr(cold, 9));
-
+    auto_size_slc(&ctx);
     if (ci_collect_bank0(&ctx) != 0) { printf("[ABORT] Bank0 collection failed.\n"); return 1; }
     run_stage1_ref(&ctx);
     run_stage2_burst(&ctx);

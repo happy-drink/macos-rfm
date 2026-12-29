@@ -1,21 +1,40 @@
 #include "rfm_common.h"
 #include <unistd.h>
 
-#define CI_TARGET_B0   2048
+#define CI_TARGET_B0   1024
 #define CI_SCAN_LIM    61991UL
+#define CI_TBUF_MAX    (256UL * 1024 * 1024)
 
 typedef struct {
     uint8_t *buf;
     uint8_t *tbuf;
+    size_t evict_sz;
+    int evict_passes;
     uint64_t pair_p50;
-    uint64_t pair_p98;
-    uint64_t pair_p995;
+    uint64_t pair_p99;
+    uint64_t pair_p999;
     uint64_t sbdr_cut;
     uint8_t *bank0[CI_TARGET_B0];
     int n_b0;
     uint8_t *spread[CI_TARGET_B0];
     int n_sp;
 } CiCtx;
+
+void ci_evict(CiCtx *c) {
+    uint64_t s0 = 0, s1 = 0, s2 = 0, s3 = 0;
+    uint8_t *tb = c->tbuf;
+    size_t sz = c->evict_sz;
+    for (int p = 0; p < c->evict_passes; p++) {
+        for (size_t i = 0; i < sz; i += 512) {
+            s0 += *(volatile uint64_t *)(tb + i);
+            s1 += *(volatile uint64_t *)(tb + i + 128);
+            s2 += *(volatile uint64_t *)(tb + i + 256);
+            s3 += *(volatile uint64_t *)(tb + i + 384);
+        }
+    }
+    g_sink += s0 + s1 + s2 + s3;
+    asm volatile("dsb sy\n\tisb" ::: "memory");
+}
 
 static inline uint64_t ci_pair_vct(uint8_t *pa_u8, uint8_t *pb_u8) {
     volatile uint64_t *pa = (volatile uint64_t *)pa_u8;
@@ -46,11 +65,8 @@ static void ci_verify_3w(CiCtx *c, uint8_t **raw, int *rcnt, uint8_t *used, int 
         uint8_t *w[3][256];
         uint64_t t[3][256];
         for (int r = 0; r < 3; r++) {
-            for (int i = 0; i < ck; i++) {
-                w[r][i] = c->bank0[(i * 3 + r + 1) % anchor_lim];
-            }
-            evict_all_caches(c->tbuf);
-            warm_tlb(w[r], ck); warm_tlb(raw + pos, ck);
+            for (int i = 0; i < ck; i++) w[r][i] = c->bank0[(i * 3 + r + 1) % anchor_lim];
+            ci_evict(c); warm_tlb(w[r], ck); warm_tlb(raw + pos, ck);
             for (int i = 0; i < ck; i++) t[r][i] = ci_pair_vct(w[r][i], raw[pos + i]);
         }
         for (int i = 0; i < ck && c->n_b0 < CI_TARGET_B0; i++) {
@@ -71,9 +87,9 @@ int ci_collect_bank0(CiCtx *c) {
     uint64_t t0 = rdcntvct();
     uint8_t *used = calloc(MAIN_NPAGES, 1);
 
-    // 1. Seed discovery (M=192, 5-rep min-filter to get crystal-clear p98 vs p99.5 chasm!)
-    const int M = 192;
-    uint8_t *addrs[192];
+    // 1. Seed discovery (M=256 -> 32,640 pairs, 4-rep min: resolves 128, 256, and 512 banks!)
+    const int M = 256;
+    uint8_t *addrs[256];
     uint64_t rng = 0x13579bdf2468ace0ULL;
     for (int i = 0; i < M; i++) {
         size_t pg = (size_t)i * 64 + (rng % 61);
@@ -82,9 +98,9 @@ int ci_collect_bank0(CiCtx *c) {
     }
     uint64_t *pmin = malloc((size_t)M * M * sizeof(uint64_t));
     for (size_t k = 0; k < (size_t)M * M; k++) pmin[k] = ~0ULL;
-    for (int rep = 0; rep < 5; rep++) {
+    for (int rep = 0; rep < 4; rep++) {
         for (int rd = 0; rd < M - 1; rd++) {
-            evict_all_caches(c->tbuf); warm_tlb(addrs, M);
+            ci_evict(c); warm_tlb(addrs, M);
             for (int k = 0; k < M / 2; k++) {
                 int u = (k == 0) ? 0 : 1 + (rd + k) % (M - 1);
                 int v = (k == 0) ? 1 + rd : 1 + (rd + (M - 1) - k) % (M - 1);
@@ -99,11 +115,20 @@ int ci_collect_bank0(CiCtx *c) {
     for (int i = 0; i < M; i++) for (int j = i + 1; j < M; j++) ms[ix++] = pmin[i * M + j];
     qsort(ms, np, sizeof(uint64_t), cmp_u64);
     c->pair_p50  = ms[np / 2];
-    c->pair_p98  = ms[np * 98 / 100];
-    c->pair_p995 = ms[np * 995 / 1000];
-    // Place cut strictly inside the (p98, p99.5) chasm (always > p98)!
-    c->sbdr_cut = (c->pair_p98 + c->pair_p995) / 2;
-    if (c->sbdr_cut <= c->pair_p98) c->sbdr_cut = c->pair_p98 + 1;
+    c->pair_p99  = ms[np * 990 / 1000];
+    c->pair_p999 = ms[np * 999 / 1000];
+    c->sbdr_cut  = (c->pair_p99 + c->pair_p999) / 2;
+    if (c->sbdr_cut <= c->pair_p99) c->sbdr_cut = c->pair_p99 + 1;
+
+    int over_cut = 0;
+    for (size_t k = 0; k < np; k++) if (ms[k] >= c->sbdr_cut) over_cut++;
+    printf("[STAGE 0] Seed (M=%d, %zu pairs, 4-rep min):\n", M, np);
+    printf("  p50=%llu p95=%llu p98=%llu p99.0=%llu p99.3=%llu p99.5=%llu p99.7=%llu p99.8=%llu p99.9=%llu max=%llu ns\n",
+           (unsigned long long)ms[np/2], (unsigned long long)ms[np*95/100], (unsigned long long)ms[np*98/100],
+           (unsigned long long)ms[np*990/1000], (unsigned long long)ms[np*993/1000],
+           (unsigned long long)ms[np*995/1000], (unsigned long long)ms[np*997/1000],
+           (unsigned long long)ms[np*998/1000], (unsigned long long)ms[np*999/1000],
+           (unsigned long long)ms[np-1]);
 
     int bc[32], bsz = 0;
     for (int i = 0; i < M; i++) {
@@ -119,14 +144,14 @@ int ci_collect_bank0(CiCtx *c) {
         }
         if (sz > bsz) { bsz = sz; memcpy(bc, cl, (size_t)sz * sizeof(int)); }
     }
-    printf("[STAGE 0] Seed (M=%d, 5-rep min): p50=%llu p98=%llu p99.5=%llu ns | chasm_cut=%llu | clique=%d\n",
-           M, (unsigned long long)c->pair_p50, (unsigned long long)c->pair_p98,
-           (unsigned long long)c->pair_p995, (unsigned long long)c->sbdr_cut, bsz);
+    printf("  chasm_cut=%llu ns | pairs>=cut: %d/%zu (%.3f%% -> est ~%.0f banks) | clique=%d\n",
+           (unsigned long long)c->sbdr_cut, over_cut, np, 100.0 * over_cut / np,
+           over_cut > 0 ? (double)np / over_cut : 0.0, bsz);
     free(ms); free(pmin);
     if (bsz < 3) { free(used); return -1; }
     for (int i = 0; i < bsz; i++) c->bank0[c->n_b0++] = addrs[bc[i]];
 
-    // 2. 2-rep-min screen + 3-witness verification (immune to 24MHz +1 tick & VM preemption!)
+    // 2. 2-rep-min screen + 3-witness verify (capped at 120s so CI stays fast!)
     uint8_t *cand[256], *raw[512];
     uint64_t b1[256], b2[256];
     int rcnt = 0;
@@ -134,6 +159,7 @@ int ci_collect_bank0(CiCtx *c) {
     for (int oi = 0; oi < 24 && c->n_b0 < CI_TARGET_B0; oi++) {
         size_t off = (size_t)(oi & 15) * 0x400 + ((oi >= 16) ? 0x200 : 0);
         for (size_t si = 0; si < CI_SCAN_LIM && c->n_b0 < CI_TARGET_B0; ) {
+            if ((rdcntvct() - t0) > 120000000000ULL) goto done_collect;
             int anchor = c->n_b0 < 256 ? c->n_b0 : 256;
             int cnt = 0;
             while (cnt < anchor && si < CI_SCAN_LIM) {
@@ -142,9 +168,9 @@ int ci_collect_bank0(CiCtx *c) {
                 if (!used[pg]) cand[cnt++] = c->buf + pg * PAGE_SZ + off;
             }
             if (cnt == 0) break;
-            evict_all_caches(c->tbuf); warm_tlb(c->bank0, cnt); warm_tlb(cand, cnt);
+            ci_evict(c); warm_tlb(c->bank0, cnt); warm_tlb(cand, cnt);
             for (int i = 0; i < cnt; i++) b1[i] = ci_pair_vct(c->bank0[i], cand[i]);
-            evict_all_caches(c->tbuf); warm_tlb(c->bank0, cnt); warm_tlb(cand, cnt);
+            ci_evict(c); warm_tlb(c->bank0, cnt); warm_tlb(cand, cnt);
             for (int i = 0; i < cnt; i++) b2[i] = ci_pair_vct(c->bank0[(i + 1) % anchor], cand[i]);
             for (int i = 0; i < cnt; i++) {
                 uint64_t mn = b1[i] < b2[i] ? b1[i] : b2[i];
@@ -156,8 +182,8 @@ int ci_collect_bank0(CiCtx *c) {
         }
         if (rcnt > 0) ci_verify_3w(c, raw, &rcnt, used, c->n_b0 < 256 ? c->n_b0 : 256);
     }
-
-    // Build Spread control & disjoint 50-pair 3-rep-min SBDR purity check
+done_collect:
+    ;
     size_t sp = 17;
     for (int i = 0; i < c->n_b0; i++) {
         while (used[sp % CI_SCAN_LIM]) sp = (sp + 1) % CI_SCAN_LIM;
@@ -169,7 +195,7 @@ int ci_collect_bank0(CiCtx *c) {
     uint64_t vb[50], vs[50];
     for (int i = 0; i < nv; i++) { vb[i] = ~0ULL; vs[i] = ~0ULL; }
     for (int r = 0; r < 3; r++) {
-        evict_all_caches(c->tbuf);
+        ci_evict(c);
         for (int i = 0; i < nv; i++) {
             warm_tlb(&c->bank0[2*i], 2); warm_tlb(&c->spread[2*i], 2);
             uint64_t ts = ci_pair_vct(c->spread[2*i], c->spread[2*i+1]);
@@ -184,5 +210,5 @@ int ci_collect_bank0(CiCtx *c) {
            (unsigned long long)ci_med(vs, nv), (unsigned long long)ci_med(vb, nv),
            nv, sok, nv, nv > 0 ? 100.0 * sok / nv : 0.0);
     free(used);
-    return c->n_b0 >= 128 ? 0 : -1;
+    return c->n_b0 >= 64 ? 0 : -1;
 }
