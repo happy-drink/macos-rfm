@@ -9,10 +9,10 @@ typedef struct {
     uint8_t *tbuf;
     size_t evict_sz;
     int evict_passes;
-    uint64_t pair_p50;
-    uint64_t pair_p99;
-    uint64_t pair_p999;
-    uint64_t sbdr_cut;
+    double pair_p50;
+    double pair_p98;
+    double pair_p995;
+    double sbdr_cut;
     uint8_t *bank0[CI_TARGET_B0];
     int n_b0;
     uint8_t *spread[CI_TARGET_B0];
@@ -101,7 +101,7 @@ static void auto_size_slc(CiCtx *c) {
         if (lats[mi] * 10 >= plateau * 9) { pick = mi; break; }
     }
     c->evict_sz = mbs[pick] * 1024UL * 1024UL;
-    c->evict_passes = (mbs[pick] <= 64) ? 2 : 1;
+    c->evict_passes = (mbs[pick] <= 128) ? 2 : 1;
     printf("  -> Selected evict_sz = %zu MB (%d pass), DRAM plateau = %llu ns\n\n",
            mbs[pick], c->evict_passes, (unsigned long long)plateau);
 }
@@ -196,8 +196,12 @@ int main(void) {
     for (size_t i = 0; i < MAIN_BUF_SZ; i += PAGE_SZ) ctx.buf[i] = (uint8_t)((i >> 14) ^ 0x5A);
 
     auto_size_slc(&ctx);
-    if (ci_collect_bank0(&ctx) != 0) { printf("[ABORT] Bank0 collection failed.\n"); return 1; }
+    pthread_t th = ctr_start();
+    int rc = ci_collect_bank0(&ctx);
+    ctr_pause();
+    if (rc != 0) { printf("[ABORT] Bank0 collection failed.\n"); ctr_stop(th); return 1; }
     run_stage1_ref(&ctx);
     run_stage2_burst(&ctx);
+    ctr_stop(th);
     return 0;
 }
