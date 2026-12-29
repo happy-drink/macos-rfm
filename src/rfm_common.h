@@ -25,9 +25,11 @@
 extern volatile uint64_t g_sink;
 
 static inline uint64_t rdcntvct(void) {
-    uint64_t val;
-    asm volatile("isb\n\tmrs %0, cntvct_el0\n\tisb" : "=r"(val) :: "memory");
-    return val;
+    uint64_t val, frq;
+    asm volatile("isb\n\tmrs %0, cntvct_el0\n\tmrs %1, cntfrq_el0\n\tisb"
+                 : "=r"(val), "=r"(frq) :: "memory");
+    if (frq == 1000000000ULL) return val;
+    return (uint64_t)(((__uint128_t)val * 1000000000ULL) / frq);
 }
 
 typedef struct __attribute__((aligned(128))) {

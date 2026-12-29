@@ -1,0 +1,57 @@
+name: Apple Silicon RFM Probe (Free macOS Runners)
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_deep2:
+        description: "Also run 6,144-row long burst (rfm_deep2, ~2GB RAM)"
+        required: false
+        default: "true"
+
+jobs:
+  rfm-probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Collect runner hardware & timer info
+        run: |
+          mkdir -p ci_logs
+          {
+            echo "=== Runner OS: ${{ matrix.os }} ==="
+            uname -a
+            sw_vers
+            sysctl hw.model machdep.cpu.brand_string hw.memsize hw.ncpu hw.perflevel0.physicalcpu hw.perflevel1.physicalcpu 2>/dev/null || true
+            ioreg -p IODeviceTree -l 2>/dev/null | grep -E "dram-vendor|dram-type|dram-size|dramcfg-data|compatible" | head -n 20 || true
+          } | tee ci_logs/00_hwinfo_${{ matrix.os }}.log
+
+      - name: Build CPU RFM probes
+        run: |
+          make bin/rfm_suite bin/detail_row_policy bin/rfm_deep2
+
+      - name: Run 5-stage RFM diagnostic suite (rfm_suite)
+        run: |
+          ./bin/rfm_suite | tee ci_logs/01_rfm_suite_${{ matrix.os }}.log
+
+      - name: Run row-policy & idle-PD microarchitecture check
+        run: |
+          ./bin/detail_row_policy | tee ci_logs/02_row_policy_${{ matrix.os }}.log
+
+      - name: Run 6,144-row uninterrupted Bank-0 burst (rfm_deep2)
+        if: ${{ inputs.run_deep2 == 'true' || github.event_name != 'workflow_dispatch' }}
+        run: |
+          ./bin/rfm_deep2 | tee ci_logs/03_rfm_deep2_${{ matrix.os }}.log
+
+      - name: Upload probe logs as workflow artifact
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rfm-logs-${{ matrix.os }}
+          path: ci_logs/
