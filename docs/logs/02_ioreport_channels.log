@@ -1,0 +1,396 @@
+Command exited with code 0.
+
+Command output:
+=== 1. ALL IOReport Groups (unique) ===
+  Group: Interrupt Statistics (by index)
+  Group: AMC Stats
+  Group: CoreCapture
+  Group: nub-spmi-a1
+  Group: aop-spmi0
+  Group: nub-spmi-a0
+  Group: nub-spmi0
+  Group: nub-spmi1
+  Group: Hub Stats
+  Group: CPU Stats
+  Group: Core Performance Level
+  Group: SoC Stats
+  Group: Energy Model
+  Group: PPM Stats
+  Group: AppleEmbeddedPCIE
+  Group: Link Events
+  Group: Bandwidth
+  Group: ACIO1
+  Group: SMC
+  Group: ACIO0
+  Group: PMP
+  Group: ANS2
+  Group: AOP
+  Group: GFX
+  Group: SIO
+  Group: DCPEXT0
+  Group: DCP
+  Group: DCPEXT1
+  Group: MTP
+  Group: Tx
+  Group: Rx
+  Group: AOP endpoint 33
+  Group: AOP endpoint 35
+  Group: AOP endpoint 43
+  Group: AOP endpoint 37
+  Group: AOP endpoint 34
+  Group: AOP endpoint 42
+  Group: AOP endpoint 32
+  Group: AOP endpoint 36
+  Group: AOP endpoint 40
+  Group: AOP endpoint 41
+  Group: AOP endpoint 38
+  Group: AOP endpoint 39
+  Group: Battery
+  Group: AppleHIDTransport
+  Group: Trackpad Power Stats
+  Group: Logging Global
+  Group: RealTime Logs
+  Group: Trace Logs
+  Group: IPC Logs
+  Group: Core Dump
+  Group: Mesa
+  Group: IOHIDDevice Input Report Errors
+  Group: Cursor
+  Group: backlight report
+  Group: Digital Mic
+  Group: LEAP Internal Loopback
+  Group: Codec Input
+  Group: Loopback
+  Group: Codec Output
+  Group: Speaker
+  Group: ISP
+  Group: NVMe
+  Group: H11ANE
+  Group: Internal Statistics
+  Group: GPU Stats
+  Group: GPU Discrete Power Zone Engaged
+  Group: GPU UT Engagement
+  Group: AVMR Offset
+  Group: GPU UT AggD Stats
+  Group: AppleBCMWLANBusInterfacePCIe
+  Group: Backplane Accesses
+  Group: Chip
+  Group: Controller
+  Group: Commander Response Time
+  Group: Commander
+  Group: Scans
+  Group: Slice Frames: slice  0
+  Group: Slice 0
+  Group: TVPM Slice 0
+  Group: TDM Slice 0
+  Group: BT Coex
+  Group: Slice Frames: slice  1
+  Group: Slice 1
+  Group: Chip Frames
+  Group: TVPM Slice 1
+  Group: TDM Slice 1
+  Group: RC2 Coex
+  Group: Slice 2
+  Group: Interface ap1
+  Group: Interface en0
+  Group: AWDL Metrics
+  Group: Interface 
+  Group: Interface awdl0
+  Group: Interface en0 Chip
+  Group: Channel Switch: Slice 1
+  Group: Channel Switch: Slice 0
+  Group: SCAN-ROAM
+  Group: Interface en0 Peer 00:00:00:00:00:00
+  Group: Interface en0 Peer FF:FF:FF:FF:FF:FF
+  Group: INACTIVITY-SLEEP
+  Group: Rx MPDU Lost Slice 0
+  Group: Tx MPDU WME Slice 0
+  Group: Rx MPDU WME Slice 0
+  Group: WIO
+  Group: WLAN Power
+  Group: LPRX
+  Group: RxET
+  Group: Interface awdl0 Peer FF:FF:FF:FF:FF:FF
+  Group: LPSC Tx Blanking
+  Group: DSA Slice 0
+  Group: DSA Slice 1
+  Group: Rate
+  Group: BCN OFFLOAD
+  Group: MPDUs per RU
+  Group: Channel Switch: Slice 2
+  Group: Channel
+  Group: AMPDU
+  Group: Rx MPDU Lost Slice 1
+  Group: Tx MPDU WME Slice 1
+  Group: Rx MPDU WME Slice 1
+  Group: Event Log
+  Group: IOReporter API
+  Group: TxDC
+  Group: TxDC Slice0 Ant0
+  Group: Interface llw0
+  Group: TxDC Slice1 Ant0
+  Group: WiFi Wake
+Total channels across all groups: 9162
+
+=== 2. ALL Channels in 'AMC Stats' ===
+  [Perf Counters           ] ECPU AF RD
+  [Perf Counters           ] ECPU AF WR
+  [Perf Counters           ] ECPU DCS RD
+  [Perf Counters           ] ECPU DCS WR
+  [Perf Counters           ] PCPU AF RD
+  [Perf Counters           ] PCPU AF WR
+  [Perf Counters           ] PCPU DCS RD
+  [Perf Counters           ] PCPU DCS WR
+  [Perf Counters           ] AFI AF RD
+  [Perf Counters           ] AFI AF WR
+  [Perf Counters           ] ANE DCS RD
+  [Perf Counters           ] ANE DCS WR
+  [Perf Counters           ] ANE NRT AF RD
+  [Perf Counters           ] ANE NRT AF WR
+  [Perf Counters           ] ANS DCS RDWR
+  [Perf Counters           ] ANS NRT AF RD
+  [Perf Counters           ] ANS NRT AF WR
+  [Perf Counters           ] ATC0 DCS RD
+  [Perf Counters           ] ATC0 DCS WR
+  [Perf Counters           ] ATC0 NRT AF RD
+  [Perf Counters           ] ATC0 NRT AF WR
+  [Perf Counters           ] ATC1 DCS RD
+  [Perf Counters           ] ATC1 DCS WR
+  [Perf Counters           ] ATC1 NRT AF RD
+  [Perf Counters           ] ATC1 NRT AF WR
+  [Perf Counters           ] ATC2 DCS RD
+  [Perf Counters           ] ATC2 DCS WR
+  [Perf Counters           ] ATC2 NRT AF RD
+  [Perf Counters           ] ATC2 NRT AF WR
+  [Perf Counters           ] ATC3 DCS RD
+  [Perf Counters           ] ATC3 DCS WR
+  [Perf Counters           ] ATC3 NRT AF RD
+  [Perf Counters           ] ATC3 NRT AF WR
+  [Perf Counters           ] AVD DCS RD
+  [Perf Counters           ] AVD DCS WR
+  [Perf Counters           ] AVD NRT AF RD
+  [Perf Counters           ] AVD NRT AF WR
+  [Perf Counters           ] AVE DCS RD
+  [Perf Counters           ] AVE DCS WR
+  [Perf Counters           ] AVE NRT AF RD
+  [Perf Counters           ] AVE NRT AF WR
+  [Perf Counters           ] DISP DCS RD
+  [Perf Counters           ] DISP DCS WR
+  [Perf Counters           ] DISP NRT AF RD
+  [Perf Counters           ] DISP NRT AF WR
+  [Perf Counters           ] DISP RT AF RD
+  [Perf Counters           ] DISP RT AF WR
+  [Perf Counters           ] DISPEXT0 DCS RD
+  [Perf Counters           ] DISPEXT0 DCS WR
+  [Perf Counters           ] DISPEXT0 NRT AF RD
+  [Perf Counters           ] DISPEXT0 NRT AF WR
+  [Perf Counters           ] DISPEXT0 RT AF RD
+  [Perf Counters           ] DISPEXT0 RT AF WR
+  [Perf Counters           ] DISPEXT1 DCS RD
+  [Perf Counters           ] DISPEXT1 DCS WR
+  [Perf Counters           ] DISPEXT1 NRT AF RD
+  [Perf Counters           ] DISPEXT1 NRT AF WR
+  [Perf Counters           ] DISPEXT1 RT AF RD
+  [Perf Counters           ] DISPEXT1 RT AF WR
+  [Perf Counters           ] GFX AF RD
+  [Perf Counters           ] GFX AF WR
+  [Perf Counters           ] GFX DCS RD
+  [Perf Counters           ] GFX DCS WR
+  [Perf Counters           ] GFXC DCS RD
+  [Perf Counters           ] GFXC DCS WR
+  [Perf Counters           ] GFXC NRT AF RD
+  [Perf Counters           ] GFXC NRT AF WR
+  [Perf Counters           ] ISP DCS RD
+  [Perf Counters           ] ISP DCS WR
+  [Perf Counters           ] ISP NRT AF RD
+  [Perf Counters           ] ISP NRT AF WR
+  [Perf Counters           ] ISP RT AF RD
+  [Perf Counters           ] ISP RT AF WR
+  [Perf Counters           ] JPG0 DCS RD
+  [Perf Counters           ] JPG0 DCS WR
+  [Perf Counters           ] JPG0 NRT AF RD
+  [Perf Counters           ] JPG0 NRT AF WR
+  [Perf Counters           ] MSR DCS RD
+  [Perf Counters           ] MSR DCS WR
+  [Perf Counters           ] MSR NRT AF RD
+  [Perf Counters           ] MSR NRT AF WR
+  [Perf Counters           ] PCIE DCS RD
+  [Perf Counters           ] PCIE DCS WR
+  [Perf Counters           ] PCIE NRT AF RD
+  [Perf Counters           ] PCIE NRT AF WR
+  [Perf Counters           ] SBR NRT AF RD
+  [Perf Counters           ] SBR NRT AF WR
+  [Perf Counters           ] SCODEC DCS RDWR
+  [Perf Counters           ] SCODEC NRT AF RD
+  [Perf Counters           ] SCODEC NRT AF WR
+  [Perf Counters           ] SCODEC RT AF RD
+  [Perf Counters           ] SCODEC RT AF WR
+  [Perf Counters           ] SEP NRT AF RD
+  [Perf Counters           ] SEP NRT AF WR
+  [Perf Counters           ] SIO NRT AF RD
+  [Perf Counters           ] SIO NRT AF WR
+  [Perf Counters           ] DCS
+  [Perf Counters           ] DCS RD
+  [Perf Counters           ] DCS WR
+  [Perf Counters           ] DCS F1 RD
+  [Perf Counters           ] DCS F2 RD
+  [Perf Counters           ] DCS F3 RD
+  [Perf Counters           ] DCS F4 RD
+  [Perf Counters           ] DCS F5 RD
+  [Perf Counters           ] DCS F6 RD
+  [Perf Counters           ] DCS F1 WR
+  [Perf Counters           ] DCS F2 WR
+  [Perf Counters           ] DCS F3 WR
+  [Perf Counters           ] DCS F4 WR
+  [Perf Counters           ] DCS F5 WR
+  [Perf Counters           ] DCS F6 WR
+  [Perf Counters           ] DCS CAS
+  [Perf Counters           ] DCS RAS
+  [Perf Counters           ] DCS SR ENTRIES
+  [Perf Counters           ] DCS PD ENTRIES
+  [Perf Counters           ] DCS SR CYCLES
+  [Perf Counters           ] DCS PD CYCLES
+  [Perf Counters           ] DCS F1 CAS
+  [Perf Counters           ] DCS F2 CAS
+  [Perf Counters           ] DCS F3 CAS
+  [Perf Counters           ] DCS F4 CAS
+  [Perf Counters           ] DCS F5 CAS
+  [Perf Counters           ] DCS F6 CAS
+  [Perf Counters           ] DCS F1 RAS
+  [Perf Counters           ] DCS F2 RAS
+  [Perf Counters           ] DCS F3 RAS
+  [Perf Counters           ] DCS F4 RAS
+  [Perf Counters           ] DCS F5 RAS
+  [Perf Counters           ] DCS F6 RAS
+  [Perf Counters           ] SR duration(usec)
+  [Perf Counters           ] PD duration(usec)
+  [DSID Group Stats        ] DSID 0 Hits
+  [DSID Group Stats        ] DSID 0 Misses
+
+=== 3. Any channel matching RFM/REF/TRR/RAA/MR4/DRAM/DCS/MCC/MEM/ACT/THROT ===
+  [Hub Stats / EventName Received] com.apple.wifi.TxDCStatsSlice0Ant0
+  [Hub Stats / EventName Received] com.apple.wifi.TxDCStatsSlice1Ant0
+  [SoC Stats / Events] DCS_F1
+  [SoC Stats / Events] DCS_F2
+  [SoC Stats / Events] DCS_F3
+  [SoC Stats / Events] DCS_F4
+  [SoC Stats / Events] DCS_F5
+  [SoC Stats / Events] DCS_F6
+  [SoC Stats / Events] THROTTLE_TRIG0
+  [SoC Stats / Events] THROTTLE_TRIG1
+  [SoC Stats / Events] THROTTLE_TRIG2
+  [SoC Stats / Events] THROTTLE_TRIG3
+  [SoC Stats / Events] THROTTLE_TRIG4
+  [SoC Stats / Events] AMCC_KA
+  [SoC Stats / Events] PS_AMCC_KA
+  [SoC Stats / Events] DCS_KA
+  [SoC Stats / Events] PS_DCS_KA
+  [Energy Model / ] AMCC
+  [Energy Model / ] DCS
+  [Energy Model / ] DRAM
+  [Link Events / ] Port 0 AER EP Unc TLP Prefix Blocked Error
+  [Link Events / ] Port 0 AER RC Unc TLP Prefix Blocked Error
+  [Link Events / ] Port 0 AER EP Unc TLP Prefix Blocked Error
+  [Link Events / ] Port 0 AER RC Unc TLP Prefix Blocked Error
+  [Link Events / ] Port 0 AER EP Unc TLP Prefix Blocked Error
+  [Link Events / ] Port 0 AER RC Unc TLP Prefix Blocked Error
+  [PMP / DCS BW] AMCC RD
+  [PMP / DCS BW] AMCC WR
+  [PMP / DCS BW] AMCC RD+WR
+  [PMP / EACC0] DRAM Stall
+  [PMP / PACC0] DRAM Stall
+  [PMP / DCS Floor] DCS-BW
+  [PMP / DCS Floor] AGX-DCS-BW
+  [PMP / DCS Floor] ANE-SLOW-DCS-BW
+  [PMP / DCS Floor] ANE-FAST-DCS-BW
+  [PMP / PMC Driver] PMP DCS
+  [PMP / PMC Driver] CLPC DCS
+  [PMP / PMC Driver] GFX DCS
+  [PMP / PMC Driver] AP DCS
+  [PMP / PMC Driver] BWR DCS
+  [PMP / PMC Driver] RMBS DCS
+  [PMP / PMC Driver] BOOST DCS
+  [PMP / PMC Driver] MISC DCS
+  [PMP / PMC 2D State] SOCxDCS
+  [PMP / PMC Driver] COP DCS
+  [PMP / PMC BWR latency] DCS F2
+  [PMP / PMC BWR latency] DCS F3
+  [PMP / PMC BWR latency] DCS F4
+  [PMP / PMC BWR latency] DCS F5
+  [PMP / PMC BWR latency] DCS F6
+  [MTP / mtp] mtp.DRAM.REGISTER_FAILURE
+  [MTP / mtp] mtp.DRAM.ASSIGN_VM_FAILURE
+  [MTP / mtp] mtp.DRAM.UNREGISTER_FAILURE
+  [NVMe / Time weighted throttle statistics] Tier0 Throttle Time
+  [NVMe / Time weighted throttle statistics] Tier1 Throttle Time
+  [NVMe / Time weighted throttle statistics] Tier2 Throttle Time
+  [NVMe / Time weighted throttle statistics] Tier3 Throttle Time
+  [GPU Stats / GPU Throttler Counters] Throttle Counter HWPI 
+  [GPU Stats / GPU Throttler Counters] Throttle Counter DPE  
+  [GPU Stats / GPU Throttler Counters] Throttle Counter Misc 
+  [GPU Stats / GPU Throttler Counters] Throttle Counter IVDM 
+  [GPU Stats / GPU Throttler Counters] Throttle Counter Total
+  [GPU Stats / GPU Throttler Counters] IVDM: Min Active Throttle Percent
+  [GPU Stats / GPU Throttler Counters] IVDM: Max Throttle Percent       
+  [Controller / Link recovery with reassoc due to decrypt errors] Throttled count
+  [Controller / Link recovery with reassoc due to Rx AMPDU DUP Errors] Throttled count
+  [Controller / Link recovery with reassoc due to Rx AMPDU TxBA mismatch] Throttled count
+  [Controller / Link recovery with reassoc due to AP Tx data stall] Throttled count
+  [Controller / Link recovery with reassoc due to other errors] Throttled count
+  [Controller / Link recovery with PHY calibration] Throttled count
+  [Controller / Link recovery with PHY reset] Throttled count
+  [Controller / Link recovery with watchdog reset] Throttled count
+  [Controller / Link metric upload only] Throttled count
+  [Interface en0 Peer 00:00:00:00:00:00 / TxCompletion Snapshot BE] FirmwareFreePacket
+  [Interface en0 Peer 00:00:00:00:00:00 / TxCompletion Snapshot BK] FirmwareFreePacket
+  [Interface en0 Peer 00:00:00:00:00:00 / TxCompletion Snapshot VI] FirmwareFreePacket
+  [Interface en0 Peer 00:00:00:00:00:00 / TxCompletion Snapshot VO] FirmwareFreePacket
+  [Interface en0 Peer FF:FF:FF:FF:FF:FF / TxCompletion Snapshot BE] FirmwareFreePacket
+  [Interface en0 Peer FF:FF:FF:FF:FF:FF / TxCompletion Snapshot BK] FirmwareFreePacket
+  [Interface en0 Peer FF:FF:FF:FF:FF:FF / TxCompletion Snapshot VI] FirmwareFreePacket
+  [Interface en0 Peer FF:FF:FF:FF:FF:FF / TxCompletion Snapshot VO] FirmwareFreePacket
+  [DSA Slice 0 / Dynamic SAR Averaging] DSA TxDC Throttle Mode Duration (ms)
+  [DSA Slice 0 / Dynamic SAR Averaging] DSA Power Opt while TxDC Throttling Mode Duration (ms)
+  [DSA Slice 1 / Dynamic SAR Averaging] DSA TxDC Throttle Mode Duration (ms)
+  [DSA Slice 1 / Dynamic SAR Averaging] DSA Power Opt while TxDC Throttling Mode Duration (ms)
+  [Interface en0 Peer 00:00:00:00:00:00 / Link recovery with reassoc due to decrypt errors] Throttled count
+  [Interface en0 Peer 00:00:00:00:00:00 / Link recovery with reassoc due to Rx AMPDU DUP Errors] Throttled count
+  [Interface en0 Peer 00:00:00:00:00:00 / Link recovery with reassoc due to Rx AMPDU TxBA mismatch] Throttled count
+  [Interface en0 Peer 00:00:00:00:00:00 / Link recovery with reassoc due to AP Tx data stall] Throttled count
+  [Interface en0 Peer 00:00:00:00:00:00 / Link recovery with reassoc due to other errors] Throttled count
+  [Interface en0 Peer 00:00:00:00:00:00 / Link recovery with PHY calibration] Throttled count
+  [Interface en0 Peer 00:00:00:00:00:00 / Link recovery with PHY reset] Throttled count
+  [Interface en0 Peer 00:00:00:00:00:00 / Link recovery with watchdog reset] Throttled count
+  [Interface en0 Peer 00:00:00:00:00:00 / Link metric upload only] Throttled count
+  [User TX Submission Queue / I/F ap1, QSet ID 0xb2930000, Queue ID 0 Service class 0x0] Dequeue Throttled
+  [User TX Submission Queue / I/F ap1, QSet ID 0xb2930000, Queue ID 0 Service class 0x0] Dequeue Throttled Max Time
+  [User TX Submission Queue / I/F ap1, QSet ID 0xb2930000, Queue ID 1 Service class 0x100080] Dequeue Throttled
+  [User TX Submission Queue / I/F ap1, QSet ID 0xb2930000, Queue ID 1 Service class 0x100080] Dequeue Throttled Max Time
+  [User TX Submission Queue / I/F ap1, QSet ID 0xb2930000, Queue ID 2 Service class 0x380100] Dequeue Throttled
+  [User TX Submission Queue / I/F ap1, QSet ID 0xb2930000, Queue ID 2 Service class 0x380100] Dequeue Throttled Max Time
+  [User TX Submission Queue / I/F ap1, QSet ID 0xb2930000, Queue ID 3 Service class 0x400180] Dequeue Throttled
+  [User TX Submission Queue / I/F ap1, QSet ID 0xb2930000, Queue ID 3 Service class 0x400180] Dequeue Throttled Max Time
+  [User TX Submission Queue / I/F en0, QSet ID 0x25c00000, Queue ID 0 Service class 0x0] Dequeue Throttled
+  [User TX Submission Queue / I/F en0, QSet ID 0x25c00000, Queue ID 0 Service class 0x0] Dequeue Throttled Max Time
+  [User TX Submission Queue / I/F en0, QSet ID 0x25c00000, Queue ID 1 Service class 0x100080] Dequeue Throttled
+  [User TX Submission Queue / I/F en0, QSet ID 0x25c00000, Queue ID 1 Service class 0x100080] Dequeue Throttled Max Time
+  [User TX Submission Queue / I/F en0, QSet ID 0x25c00000, Queue ID 2 Service class 0x380100] Dequeue Throttled
+  [User TX Submission Queue / I/F en0, QSet ID 0x25c00000, Queue ID 2 Service class 0x380100] Dequeue Throttled Max Time
+  [User TX Submission Queue / I/F en0, QSet ID 0x25c00000, Queue ID 3 Service class 0x400180] Dequeue Throttled
+  [User TX Submission Queue / I/F en0, QSet ID 0x25c00000, Queue ID 3 Service class 0x400180] Dequeue Throttled Max Time
+  [User TX Submission Queue / I/F awdl0, QSet ID 0x86dc0000, Queue ID 0 Service class 0x0] Dequeue Throttled
+  [User TX Submission Queue / I/F awdl0, QSet ID 0x86dc0000, Queue ID 0 Service class 0x0] Dequeue Throttled Max Time
+  [User TX Submission Queue / ] Dequeue Throttled
+  [User TX Submission Queue / ] Dequeue Throttled Max Time
+  [User TX Submission Queue / ] Dequeue Throttled
+  [User TX Submission Queue / ] Dequeue Throttled Max Time
+  [User TX Submission Queue / ] Dequeue Throttled
+  [User TX Submission Queue / ] Dequeue Throttled Max Time
+  [User TX Submission Queue / I/F llw0, QSet ID 0x61930000, Queue ID 0 Service class 0x400180] Dequeue Throttled
+  [User TX Submission Queue / I/F llw0, QSet ID 0x61930000, Queue ID 0 Service class 0x400180] Dequeue Throttled Max Time
+  [TX Submission Queue / I/F AppleConvergedIPCSkywalkInterface, Queue ID 0] Dequeue Throttled
+  [TX Submission Queue / I/F AppleConvergedIPCSkywalkInterface, Queue ID 0] Dequeue Throttled Max Time
+  [TX Submission Queue / I/F AppleConvergedIPCSkywalkInterface, Queue ID 0] Dequeue Throttled
+  [TX Submission Queue / I/F AppleConvergedIPCSkywalkInterface, Queue ID 0] Dequeue Throttled Max Time
+  [TX Submission Queue / I/F AppleConvergedIPCSkywalkInterface, Queue ID 0] Dequeue Throttled
+  [TX Submission Queue / I/F AppleConvergedIPCSkywalkInterface, Queue ID 0] Dequeue Throttled Max Time

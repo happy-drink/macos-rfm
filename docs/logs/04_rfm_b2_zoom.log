@@ -1,0 +1,80 @@
+Duration: 11s
+Command exited with code 0.
+
+Command output:
+[B2 ZOOM INIT] 2.0 GB ready | cal=0.2538 ns/tick (3939.3 MHz)
+[COLLECT] Seed M=192: p50=126.4 p99.5=188.5 | clique=6
+[COLLECT] Done in 7.72s: Bank0=6144 | Spread=6144 | 50-pair SBDR=49/50 (98.0%)
+
+================ B2 ZOOM: Interleaved Controlled Deferred-RFM Test (25 reps x 300 probes) ================
+  Condition        | pre_us |    p50    p99  p99.5    max |  s80 s130 s200 | midDt | TimeBins(0-5/5-15/15-30/30+us >+90ns)
+  0:Idle->B0       |    0.0 |  120.0  228.9  249.4  310.7 |  157   35    0 |    91 |  10 /  29 /  48 /  49
+    Amp hist (+80..120 / 120..160 / 160..200 / 200..260 / 260..350 / >350ns): 105 / 48 / 4 / 0 / 0 / 0
+  1:SpreadEq->B0   |  423.8 |  125.8  232.1  253.2  304.9 |  129   34    0 |    69 |  11 /  29 /  38 /  35
+    Amp hist (+80..120 / 120..160 / 160..200 / 200..260 / 260..350 / >350ns): 74 / 53 / 2 / 0 / 0 / 0
+    First 15 spikes (>+90ns) for 1:SpreadEq->B0:
+      r= 0 idx=  0 t= 0.03us lat=238.0ns (+112.3) dt= 0.00us
+      r= 0 idx= 46 t= 7.65us lat=253.5ns (+127.7) dt= 7.62us
+      r= 0 idx= 93 t=15.54us lat=226.1ns (+100.4) dt= 7.89us
+      r= 0 idx=139 t=23.20us lat=274.6ns (+148.9) dt= 7.65us
+      r= 0 idx=186 t=31.10us lat=271.4ns (+145.6) dt= 7.90us
+      r= 0 idx=278 t=46.60us lat=253.2ns (+127.4) dt=15.50us
+      r= 1 idx= 62 t= 9.37us lat=263.3ns (+137.6) dt= 0.00us
+      r= 1 idx=115 t=17.29us lat=228.9ns (+103.2) dt= 7.91us
+      r= 1 idx=166 t=24.97us lat=239.6ns (+113.8) dt= 7.69us
+      r= 1 idx=219 t=32.87us lat=229.2ns (+103.4) dt= 7.89us
+      r= 2 idx=  3 t= 0.48us lat=234.7ns (+108.9) dt= 0.00us
+      r= 2 idx= 56 t= 8.37us lat=218.0ns (+ 92.2) dt= 7.90us
+      r= 2 idx=108 t=16.10us lat=257.2ns (+131.4) dt= 7.72us
+      r= 2 idx=160 t=23.94us lat=224.3ns (+ 98.5) dt= 7.84us
+      r= 2 idx=211 t=31.61us lat=258.4ns (+132.7) dt= 7.67us
+  2:B0(1024)->B0   |   66.2 |  119.0  234.9  251.0 5175.5 |  157   43    3 |    96 |  34 /  25 /  45 /  42
+    Amp hist (+80..120 / 120..160 / 160..200 / 200..260 / 260..350 / >350ns): 94 / 57 / 3 / 1 / 0 / 2
+  3:B0(3072)->B0   |  202.0 |  122.3  234.8  250.6  288.8 |  148   33    0 |    84 |  32 /  21 /  37 /  39
+    Amp hist (+80..120 / 120..160 / 160..200 / 200..260 / 260..350 / >350ns): 90 / 57 / 1 / 0 / 0 / 0
+  4:B0(5632)->B0   |  367.3 |  124.1  240.8  253.6  363.3 |  159   35    1 |    88 |  32 /  23 /  37 /  43
+    Amp hist (+80..120 / 120..160 / 160..200 / 200..260 / 260..350 / >350ns): 94 / 62 / 2 / 1 / 0 / 0
+    First 15 spikes (>+90ns) for 4:B0(5632)->B0:
+      r= 0 idx= 13 t= 2.05us lat=215.5ns (+ 91.3) dt= 0.00us
+      r= 0 idx= 61 t= 9.62us lat=263.2ns (+139.0) dt= 7.57us
+      r= 0 idx=114 t=17.98us lat=224.7ns (+100.6) dt= 8.36us
+      r= 0 idx=291 t=45.79us lat=268.8ns (+144.6) dt=27.81us
+      r= 1 idx=  2 t= 0.32us lat=265.0ns (+140.8) dt= 0.00us
+      r= 1 idx= 34 t= 5.17us lat=260.9ns (+136.8) dt= 4.84us
+      r= 1 idx=191 t=28.58us lat=234.1ns (+110.0) dt=23.41us
+      r= 1 idx=298 t=44.14us lat=263.2ns (+139.1) dt=15.56us
+      r= 2 idx=  2 t= 0.32us lat=245.7ns (+121.5) dt= 0.00us
+      r= 2 idx=  6 t= 1.04us lat=222.7ns (+ 98.5) dt= 0.71us
+      r= 2 idx= 56 t= 8.48us lat=215.1ns (+ 90.9) dt= 7.44us
+      r= 2 idx=213 t=31.82us lat=252.0ns (+127.9) dt=23.35us
+      r= 2 idx=265 t=39.55us lat=224.7ns (+100.5) dt= 7.73us
+      r= 3 idx= 78 t=11.56us lat=255.6ns (+131.5) dt= 0.00us
+      r= 3 idx=183 t=27.19us lat=227.3ns (+103.1) dt=15.63us
+  5:B0(5632)->Diff |  365.8 |  123.8  209.9  229.6  305.5 |   80   10    0 |    20 |   9 /  11 /  12 /  35
+    Amp hist (+80..120 / 120..160 / 160..200 / 200..260 / 260..350 / >350ns): 58 / 19 / 3 / 0 / 0 / 0
+    First 15 spikes (>+90ns) for 5:B0(5632)->Diff:
+      r= 0 idx=235 t=36.13us lat=226.7ns (+102.9) dt= 0.00us
+      r= 0 idx=248 t=38.25us lat=281.3ns (+157.5) dt= 2.11us
+      r= 0 idx=254 t=39.31us lat=236.5ns (+112.7) dt= 1.07us
+      r= 0 idx=296 t=45.85us lat=220.8ns (+ 97.0) dt= 6.54us
+      r= 1 idx=295 t=43.50us lat=218.6ns (+ 94.8) dt= 0.00us
+      r= 1 idx=296 t=43.74us lat=214.5ns (+ 90.7) dt= 0.24us
+      r= 1 idx=297 t=43.98us lat=232.8ns (+108.9) dt= 0.24us
+      r= 1 idx=299 t=44.39us lat=245.2ns (+121.3) dt= 0.41us
+      r= 2 idx= 14 t= 2.12us lat=227.5ns (+103.7) dt= 0.00us
+      r= 2 idx= 49 t= 7.41us lat=241.7ns (+117.9) dt= 5.28us
+      r= 2 idx=211 t=31.46us lat=234.4ns (+110.5) dt=24.05us
+      r= 2 idx=296 t=44.16us lat=217.2ns (+ 93.3) dt=12.70us
+      r= 3 idx=  4 t= 0.62us lat=218.2ns (+ 94.3) dt= 0.00us
+      r= 3 idx= 22 t= 3.39us lat=231.3ns (+107.5) dt= 2.77us
+      r= 3 idx= 33 t= 5.13us lat=246.3ns (+122.4) dt= 1.74us
+
+================ B3 CONTROLLED: Interleaved Bank0 vs Spread RD/WR (with F6 cool-down) ================
+      N |  B0_RDus    ns/A |  B0_WRus    ns/A |  SP_RDus    ns/A |  SP_WRus    ns/A
+   1024 |    71.24   69.57 |    73.45   71.73 |     4.04    3.95 |     5.12    5.00
+   2048 |   132.67   64.78 |   136.66   66.73 |     9.62    4.70 |    10.81    5.28
+   3072 |   199.69   65.00 |   200.81   65.37 |    23.23    7.56 |    24.77    8.06
+   4096 |   267.99   65.43 |   277.66   67.79 |    38.18    9.32 |    37.89    9.25
+   5120 |   334.40   65.31 |   390.23   76.22 |    52.08   10.17 |    52.68   10.29
+
+[B2 ZOOM DONE] Post cal=0.2558 ns/tick (3909.9 MHz), drift=0.75%

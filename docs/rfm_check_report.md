@@ -1,0 +1,109 @@
+# 本机 Rowhammer 防护中 RFM（Refresh Management）启用情况检测报告
+
+> [!IMPORTANT]
+> **综合结论**：在当前测试主机（MacBook Air 13-inch, M4, 2025；16 GB SK Hynix LPDDR5X）上，**用户态配置接口不暴露 JEDEC MR27 / AMCC RFM 寄存器**；而在实证侧，我们在同 Bank 满载激活速率达到物理 `tRC` 极限（**~60.5 ACT / 3.9 µs**，对应实测 `9.75 µs` 逐 Bank 刷新周期内 **~151 ACT / REFpb**）、持续 **1,792 次连续同 Bank 行激活（~115.4 µs）** 的条件下，**未观测到任何 `RFMpb` 或 `RFMab` 触发特征**。实验以高置信度排除常规阈值配置（`RAAIMT ≤ 80`、`RAAMMT ≤ 480`）的 Per-Bank / All-Bank RFM 处于激活状态；本机对 Rowhammer 的防护更可能依赖 DRAM 颗粒内部在常规 `REFpb` 窗口内静默执行的 TRR/片上采样机制，而非显式主机侧 RFM 命令流。
+
+---
+
+## 1. 系统与硬件配置排查（静态视角）
+
+| 检查项 | 实测结果 | 来源 |
+| :--- | :--- | :--- |
+| 机型与芯片 | MacBook Air (13-inch, M4, 2025), `Mac16,12`, `J713AP`, `Apple M4 (T8132)` | `system_profiler`, `sysctl` |
+| 系统与固件 | macOS 15.5 (`24F74`), Firmware `11881.121.1` | `sw_vers`, `ioreg` |
+| 内存颗粒与容量 | `16 GB`, `dram-type = "LPDDR5"` (LPDDR5X-7500), `dram-vendor = "Hynix"` (`0x06`) | `ioreg -p IODeviceTree -n chosen` |
+| 内存控制器拓扑 | `mcc@80780000` (`AppleH16GFamilyMemCacheController`): 2 AMCC × 4 DCS = **8 × 16-bit DCS** (128-bit) | `ioreg` |
+| 公开配置项 | `dramcfg-data = <33010000 40535555>`；`debug.mcc_debug=2`、`debug.mcc_clampwaycount=-1` | `ioreg`, `sysctl` |
+| RFM / MR27 可见性 | **不可见**：IODeviceTree 与 `sysctl` 均未暴露 LPDDR5/5X `MR27` (`OP[0]` RFM Required、`RAAIMT`、`RAAMULT`) 或 AMCC RFM 寄存器；`allowed-boot-args` 中的 `trm_enabled` 为 TrustRuntime，与 TRR/RFM 无关 | 静态排查 |
+
+> [!NOTE]
+> 由于 Apple Silicon 的 AMCC 初始化在 iBoot/LLB 与受保护的固件/内核态完成，无法从用户态直接读取 `MR27` 或 AMCC 内部控制寄存器，因此必须借助高精度时序与硬件计数实验进行侧面判定。
+
+---
+
+## 2. 微架构校准与实验设计（方法学）
+
+在正式检测前，我们逐层校准了 Apple M4 的内存子系统与计时链路（源码均位于 [`src/`](../src/)）：
+
+1. **缓存驱逐与 `IOReport` 验证**（[probe_hw.c](../src/probe_hw.c)、[test_evict_slc.c](../src/test_evict_slc.c)）：
+   - Apple M4 P-core 缓存延迟：L1D 128 KB (`0.69 ns`) → L2 16 MB (`4.7–13.4 ns`) → SLC ~8 MB (`20–37 ns`) → DRAM (`55–84+ ns`)。
+   - EL0 下 `dc civac` 可无异常执行，但仅将缓存行刷至 SLC（延迟 `~10.2 ns`，`PCPU DCS RD ≈ 0`）；**2 遍 48 MB 顺序读**实测可实现 **128/128 (100%) L1+L2+SLC 彻底驱逐至 DRAM**。
+   - 通过 `libIOReport.dylib` (`AMC Stats`) 免 root 获取 `DCS RAS`/`DCS CAS`/`PCPU DCS RD` 及 DRAM 频点 `F1..F6`（负载下锁定 `F6`）。
+2. **DRAM Bank 拓扑与纯 Bank-0 地址池**（[drama_real.c](../src/drama_real.c)、[rfm_stage0.c](../src/rfm_stage0.c)）：
+   - 全对并发测时验证本机为 **128 个 DRAM Bank**（聚类系数 `0.974`）与 **32 个 Bank Group**（聚类系数 `0.681`）。
+   - 采用质数置换遍历（规避 M4 硬件流预取器）、新鲜随机对照组无量纲比值门控及 3-Witness 交叉验证，从 1.0 GB 缓冲区采集到 **1,024 / 1,792 个互异 16 KB 页（均映射至同一 Bank 0）**，以及 `SameBG_OtherBank`、`DiffDCS_Bank`、`AllBank_Spread` 三个对照组。
+   - **纯度与满载验证**：50 组互不相交 Bank-0 随机对 SBDR 冲突率 **49/50 (98.0%)**；冷加载 `MLP=8` 耗时 `Bank0 = 67.24–67.46 ns/load` vs `Spread = 3.40–3.62 ns/load`（**18.6×–19.8× 墙钟比**，`dom = F6`）；全程计时器漂移仅 **0.20%–0.52%**。
+
+---
+
+## 3. 多角度实验结果汇总
+
+完整原始日志见 [5 阶段主测试输出](logs/01_rfm_suite_ioreport.log)（及第二轮日志 [`logs/`](logs/)），源码按模块拆分为 [rfm_common.h](../src/rfm_common.h)、[rfm_infra.c](../src/rfm_infra.c)、[rfm_stage0.c](../src/rfm_stage0.c)、[rfm_stage1.c](../src/rfm_stage1.c)、[rfm_stage2.c](../src/rfm_stage2.c)、[rfm_stage3.c](../src/rfm_stage3.c)、[rfm_stage4.c](../src/rfm_stage4.c)、[rfm_main.c](../src/rfm_main.c) 及长突发深度验证 [rfm_deep.c](../src/rfm_deep.c)。
+
+### 3.1 实验 1（阳性对照）：周期性刷新 `REFpb` 精确检出
+
+- 在 10 轮 × 1,024 次串行冷加载中，`Bank0` 基线 `p50 = 138.9 ns`，`p99.5 = 255.3 ns`，`max = 295.5 ns`。
+- 超过 `p50 + 100 ns` 的延迟尖峰（幅度 **+110–150 ns**，吻合 16Gb LPDDR5X `tRFCpb ≈ 140 ns`）在间隔直方图上呈现极尖锐的周期峰：**`9.50–10.00 µs` 集中 31 次**（及整数倍 `19.5 / 29.3 / 39.0 µs`），中心周期 **`~9.75 µs`**（常温下 LPDDR5X 低温降频刷新，约 `2.5×` 标准 `3.9 µs`）。
+- 同期 `AllBank_Spread`（`p50 = 128.0 ns`）在 `9.50–10.00 µs` 处为 **0 次**，证实本机采用 **Per-Bank Refresh (`REFpb`)**，且本套测时流水线具备分辨 `+100–150 ns` 单次刷新停顿的能力。
+
+### 3.2 实验 2 & 深度测试 1：高 MLP 同 Bank 突发长度扫描（`N = 16 → 1,792`）
+
+| 突发长度 `N` | `T_p50` (µs) | 均摊 `ns/ACT` | 边际 `dT/dN` (ns) | 速率 (`ACT/3.9 µs`) | 速率 (`ACT/9.75 µs`) |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| 128 | 8.46 | 66.09 | 66.09 | 59.0 | 147.5 |
+| 256 | 16.62 | 64.94 | 63.80 | 60.1 | 150.1 |
+| 512 | 33.23 | 64.90 | 65.90 | 60.1 | 150.2 |
+| 896 | 57.74 | 64.45 | 61.84 | 60.5 | 151.3 |
+| 1,024 | 65.91 | 64.37 | 63.80 | 60.6 | 151.5 |
+| 1,408 | 91.09 | 64.70 | 63.80 | 60.3 | 150.7 |
+| **1,792** | **115.43** | **64.41** | **62.49** | **60.5** | **151.4** |
+
+- **双线程饱和对比**（`N = 1,024`, 2 × 512）：`T_p50 = 66.22 µs`（`64.67 ns/ACT`, `60.3 ACT/3.9 µs`, `dom = F6`），与单线程 `MLP=8`（`66.83 µs`）仅差 `0.9%`，证明已贴近物理 `tRC` 天花板。
+- **前后半段斜率对比**（`rfm_deep`）：前半段（`N = 128..896`）= **`64.17 ns/ACT`**，后半段（`N = 896..1,792`）= **`64.38 ns/ACT`**，差值仅 **`+0.21 ns/ACT`（0.33%）**。
+- **定量排除界**：在实测 `151 ACT / REFpb (9.75 µs)` 下，若启用 JEDEC `RFMpb`（`tRFMpb ≈ 190 ns`），当 `RAAIMT = 16 / 32 / 48 / 64 / 80`（且 `RAAMMT ≤ 480`）时，后半段应出现 `+10.6 / +4.7 / +2.7 / +1.7 / +1.1 ns/ACT` 的斜率抬升；实测 `+0.21 ns/ACT` 彻底排除上述区间。
+
+### 3.3 实验 3 & 深度测试 2：激活速率调制扫描（`K = 8` 与饱和 `K = 32`）
+
+- **`K = 8` 扫描**（`D = 0..3500 ns`，速率 `7.4 → 46.2 ACT/3.9 µs`）：`Bank0` 满速 `D = 0` 时前半段与后半段超额停顿几乎一致（`10.05` vs `10.62 ns/win`），每 `3.9 µs` 尖峰超额停顿仅 `26.3 ns`（低于单个周期性 `REFpb` 的折算均值）。
+- **饱和 `K = 32` 扫描**（`56 × 32 = 1,792` 次冷激活，`D = 0..2800 ns`，速率 `24.4 → 55.1 ACT/3.9 µs`，即 **`60.9 → 137.8 ACT/9.75 µs`**）：
+  - `D = 0` 时前半段（`ACT 1..896`）`mean_ex = 53.20 ns/win (s100 = 24.71%)` vs 后半段（`ACT 897..1792`）`49.34 ns/win (s100 = 22.14%)`，**无任何 RAA 累积上升趋势**。
+  - 每 `9.75 µs` 尖峰超额停顿为 `166.3 ns`（与单次 `REFpb ≈ 140 ns` 吻合），随 `D` 增大仅按占空比平滑下降（`166 → 101 → 48 → 30 ns`），无阈值拐点。
+
+### 3.4 实验 4：跨 Bank 探测（排除 `RFMab` 全 Bank 停顿）
+
+在另一 P-core 持续满速执行 `Bank0` 突发（`~62.5–62.9 µs`，探针重叠率 **99.8%–100.0%**）期间，主线程串行探测其他 Bank：
+
+| 目标 Bank 池 | 条件 A（Idle）`p50 / p99 / s150‰` | 条件 B（Spread 等速率）`p50 / p99 / s150‰` | 条件 C（Bank0 满载）`p50 / p99 / s150‰` |
+| :--- | :---: | :---: | :---: |
+| `SameBG_OtherBank`（同 DCS 同 BG） | `134.0 / 243.7 ns / 0.67` | `134.1 / 216.8 ns / 0.00` | `140.8 / 228.6 ns / 0.83` |
+| `DiffDCS_Bank`（跨 DCS 通道） | `133.9 / 227.4 ns / 0.00` | `134.1 / 205.3 ns / 0.33` | `134.3 / 158.7 ns / 0.00` |
+
+- `SameBG_OtherBank` 在条件 C 下仅出现 `+6.7 ns` 的同 Bank Group 命令总线仲裁偏移（`tRRD_L/tCCD_L`），高延迟尖峰率（`s80/1k = 11.33`, `s150/1k = 0.83`）与 Idle 持平；`DiffDCS_Bank` 完全无扰动。**明确排除 `RFMab` 触发。**
+
+---
+
+## 4. 方法学边界与说明
+
+1. **已严格覆盖的范围**：所有依赖主机内存控制器按 Bank 计数全部 `ACT` 并下发显式 `RFMpb`/`RFMab` 命令的 JEDEC LPDDR5/5X RFM 机制（覆盖到 `60.5 ACT / 3.9 µs`、`151 ACT / 9.75 µs`、连续 `1,792` 次激活，`RAAIMT ≤ 80` 且 `RAAMMT ≤ 480`）。
+2. **无法直接判定的机制**：
+   - **DRAM 颗粒内部静默 TRR**：在常规周期性 `REFpb`（`~9.75 µs`, `tRFCpb ≈ 140 ns`）内部偷窃部分刷新时间片执行的片上邻行刷新不会产生额外时序尖峰，无法通过外部时序否定其存在。
+   - **极高阈值 RFM 或 Per-Row PRAC (ABO)**：若 `RAAMMT > 800`（远超常见 JEDEC 规格），或针对单一行反复高频激活触发的 PRAC（因 EL0 缺乏快速 SLC 单行驱逐指令，无法对同一物理行维持高频冷激活），超出本次用户态测时实验的可观测范围。
+
+---
+
+## 5. 第二轮深度排遗实验（排除 7 类潜在盲区）
+
+为彻底排查“极高阈值 `RAAMMT`、延迟/空闲触发 `RFMpb`、写负载触发、通道级 `RFMab`、温度刷新档位切换、隐藏遥测通道及单行 PRAC”等盲区，补充设计并运行了 7 组针对性实验：
+
+| 实验编号与代码 | 针对的潜在遗漏 | 关键实测数据 | 判定结论 |
+| :--- | :--- | :--- | :--- |
+| **Probe A**<br>[dump_ioreport.c](../src/dump_ioreport.c) | 隐藏的硬件/驱动 RFM 计数器 | 完整枚举全系统 **9,162 个 `IOReport` 通道**（含 `AMC Stats`、`SoC Stats`、`PMP`、`Energy Model`） | 无任何 `RFM/RAA/MR27/TRR` 计数通道（`AMC Stats` 仅含客户端 RD/WR、`DCS RAS/CAS`、`SR/PD` 及 `DSID 0 Hits/Misses`） |
+| **Test B1**<br>[rfm_deep2.c](../src/rfm_deep2.c) | 极高 `RAAMMT`（`640–2,000+`）未在 1,792 页内打穿 | 2.0 GB 采集 **6,144 纯 Bank-0 页**（50 对 SBDR **100.0%**），连续 `~399 µs`（约 51 个 `REFpb` / 102 个 `3.9 µs` 窗）；四分段斜率 `Q1=63.32 / Q2=66.41 / Q3=65.67 / Q4=63.73 ns/ACT` | **阴性**：`Q4` 回落至 `63.73 ns/ACT`，排除 `RAAMMT` 直至 `~2,000` 的显式 `RFMpb` |
+| **Test B2 / D1 / D2 / E**<br>[rfm_b2_zoom.c](../src/rfm_b2_zoom.c)<br>[rfm_b2_discriminate.c](../src/rfm_b2_discriminate.c)<br>[rfm_duration_vs_act.c](../src/rfm_duration_vs_act.c) | 突发结束后才下发的**延迟/机会式 `RFMpb`** 或合并至 `REFpb` | 初测在 `Bank0` 突发后 `0–5 µs` 捕捉到 **3× 尖峰跃升**，且 `Gap=1 µs` 后消失；但 **Test E 解耦实验**显示：`B0(32)` 降速至 `8.47 µs` 出现 **76%** 尖峰，而 `B0(128)`（4× 激活数）在 `16.14 µs` 反而降至 **8%**（基线 6%），且幅值 `110–124 ns` 与常规 `REFpb` 完全一致 | **伪信号已证伪**：系 **`7.81 µs` 周期性 `REFpb` 相位锁定**，非激活次数触发的 `RFMpb` |
+| **Test B3 / D3**<br>[rfm_b2_discriminate.c](../src/rfm_b2_discriminate.c) | 仅由写操作（`STR`/脏写回）触发的 RFM | 初测 `N=5,120` 写突发偏慢；经双次驱逐彻底排空上一轮脏行后，`WR = 69.24 ns/ACT` vs `RD = 68.00 ns/ACT`（差 `+1.24 ns/ACT`） | **阴性**：写操作与读操作行为一致 |
+| **Test G1**<br>[rfm_multibank_warm.c](../src/rfm_multibank_warm.c) | 多 Bank 并发触发的通道级 `RFMab` | 全 8 DCS 通道连续 `N = 16,384` 次冷加载（达 **`91.9 ACT/DCS/3.9 µs`**），边际耗时全程平稳 `3.60–4.54 ns/load` | **阴性**：无通道级 `RFMab` |
+| **Test G2**<br>[rfm_multibank_warm.c](../src/rfm_multibank_warm.c) | 不同 `MR4` 温度刷新档位下才启用的 RFM | 连续 8 秒满带宽热负荷（3,801 轮）驱动本机 `REFpb` 周期经历三档连续切换：**`9.75 µs` → `7.81 µs` → `6.60 µs`**（48 次落入单一 `6.50–6.75 µs` 桶）；热态下 `N=6,144` 均摊 **`59.99 ns/ACT`**（**`65.0 ACT/3.9 µs`**，触及 LPDDR5X `tRC=60 ns` 物理底），`Q1..Q4` 无斜率抬头 | **阴性**：AMCC 具备细粒度温控刷新调度，但在三档刷新周期下均未观测到 RFM |
+| **Probe C**<br>[slc_evset_full.c](../src/slc_evset_full.c)<br>[slc_evset_l2spill.c](../src/slc_evset_l2spill.c) | 针对同一物理行反复激活的 Per-Row **PRAC (ABO)** | 实测 Apple M4 8 MB SLC 为 **L2 逐出分配（victim-allocated）**、`dirty dc civac` 绕过 SLC，且 L2 与 SLC 哈希正交（`PA[13:0]=0` 需 32,768 页 ≈ 4 MB 才溢出击穿 SLC） | **方法学边界确认**：EL0 无法用极小驱逐集对单行维持高频冷激活，Per-Row PRAC 仍属未覆盖区 |
+
+> [!TIP]
+> **更新后的综合把握**：经过上述 7 轮排遗实验后，对于“本机在常规及中高温运行态下**未启用**显式主机侧 `RFMpb`/`RFMab`（含延迟下发、写触发、多 Bank 通道级及极高 `RAAMMT ≤ 2,000`）”这一结论，把握已从 8.5–9 成提升至 **~9.5 成**；剩余 0.5 成仅限于无权读取 `MR27`/AMCC 寄存器、未触及 `>50–85°C`（`tREFI ≤ 3.9 µs`）高温档位，以及 EL0 不可观测的片内静默 TRR 与 Per-Row PRAC。
