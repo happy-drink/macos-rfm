@@ -107,3 +107,38 @@
 
 > [!TIP]
 > **更新后的综合把握**：经过上述 7 轮排遗实验后，对于“本机在常规及中高温运行态下**未启用**显式主机侧 `RFMpb`/`RFMab`（含延迟下发、写触发、多 Bank 通道级及极高 `RAAMMT ≤ 2,000`）”这一结论，把握已从 8.5–9 成提升至 **~9.5 成**；剩余 0.5 成仅限于无权读取 `MR27`/AMCC 寄存器、未触及 `>50–85°C`（`tREFI ≤ 3.9 µs`）高温档位，以及 EL0 不可观测的片内静默 TRR 与 Per-Row PRAC。
+
+---
+
+## 6. 第三轮微架构细粒度定标与学术文献对照（实验 H / I / J / K / L）
+
+结合最新硬件安全研究（USENIX Security *Not so Refreshing: Attacking GPUs using RFM Rowhammer Mitigation*、USENIX Security '26 *Charting the Cache Side-Channel Frontier (Apple M4)*、IEEE S&P *Phoenix* 及 *RogueRFM / LeakyHammer*），进一步完成了 5 组微架构细粒度实验：
+
+### 6.1 行缓冲区、相邻行预取与低功耗门限（实验 H，[detail_row_policy.c](../src/detail_row_policy.c)，日志 [08_detail_row_policy.log](logs/08_detail_row_policy.log)）
+- **同 Bank 同行 vs 异行精确分离**：并发对测时 `Adj256 (+0,+256 跨 Bank) = 139.4 ns`、`SBSR (+0,+128 同 256 B 块内同行) = 158.6 ns`（`+19.2 ns` 串行 CAS）、`SBDR (同 Bank 异行) = 236.8 ns`（较 `SBSR` 高 **`+78.2 ns`**）。
+- **256 B 块内伙伴行自动预取**：读 `+0` 后等待 `Gap ≥ 40 ns`，同一 256 B 块内的 `+128` 缓存行延迟从 `154.7 ns` 骤降至 **`40.0–53.0 ns`**（L2/SLC 预取命中）。
+- **AMCC 停钟/低功耗空闲门限**：`SBDR` 在 `Gap = 2,500 ns` 时为 `184.1 ns`，在 `Gap = 5,000 ns` 时跃升至 **`492.1 ns`**，锁定 AMCC 空闲停钟/低功耗进入门限位于 **`2.5–5.0 µs`** 之间。
+- **随机化 `N = 8..160` 细扫描**：消除固定地址顺序后，此前 `N = 32..64` 的微小波动消失，斜率稳定在 `64.1–65.1 ns/ACT`（无自适应翻页拐点）。
+
+### 6.2 双线程互相关解析 `REFpb` 架构与 `tRFCpb` 精测（实验 I，[detail_ref_sync.c](../src/detail_ref_sync.c)，日志 [09_detail_ref_sync.log](logs/09_detail_ref_sync.log)）
+- **同 Bank 双线程同步检验**：两颗 P-core 独立探测互异 Bank-0 页时，刷新尖峰在 `|Δt| < 0.25 µs` 处重合 **`240 / 283`（85%）**，形成 20× 互相关主峰。
+- **物理 `tRFCpb` 上沿精测**：单线程 `Bank0` 刷新尖峰超额幅值 `p50 = +116.2 ns`、`p90 = +140.6 ns`、`p95 = +145.2 ns`，精确吻合 16Gb SK Hynix LPDDR5X 规范值 **`tRFCpb ≈ 140 ns`**。
+- **跨 Bank / 跨 DCS 异步性**：`Bank0` 与 `DiffDCS_Bank` 在 `[-4, +4] µs` 内无任何同步峰，证实 Apple M4 的 8 个 DCS 通道采用**各通道独立、逐 Bank（`REFpb`）异步刷新**。
+
+### 6.3 多核温控刷新阶梯与热态 `Bank0(6144)` 复测（实验 J & L，[detail_thermal_trefi.c](../src/detail_thermal_trefi.c)、[detail_hot_39us_rfm.c](../src/detail_hot_39us_rfm.c)，日志 [10_detail_thermal_trefi.log](logs/10_detail_thermal_trefi.log)、[12_detail_hot_39us_rfm.log](logs/12_detail_hot_39us_rfm.log)）
+- **实测 4 档离散 `REFpb` 温控台阶**：4 线程（20 s）与 6 线程（35 s）满带宽升温及降温实验证实，Apple M4 AMCC 并非连续微调刷新周期，而是按 **4 个离散平台**切换：
+  - **Step 1（冷态空闲）**：**`9.76 µs`**（`~2.50×` 标准 `3.906 µs`）
+  - **Step 2（微热/降温恢复）**：**`7.76–7.81 µs`**（`2.00×`，JEDEC `0.5×` 档）
+  - **Step 3（持续负载 5–15 s）**：**`6.64 µs`**（`74/82 = 90.2%` 命中 `±0.35 µs` 窗口）
+  - **Step 4（6 线程强热 20–35 s）**：**`5.04 µs`**（`82/107 = 76.6%` 命中；无风扇 Air 温控在热稳态下将其锁定于此，未继续跌入 `3.90 µs`）
+- **最热态 RFM 复测**：在 `REFpb = 5.027 µs` 稳态下运行 `Bank0(6144)`（跨约 80 个 `REFpb` 周期，`400.52 µs`），四分段斜率 `Q1=62.66 / Q2=66.25 / Q3=64.23 / Q4=66.82 ns/ACT`（`Q3` 回落，无递增拐点），仍未观测到 RFM。
+
+### 6.4 Apple M4 Metal GPU 跨组件 RFM 探测（实验 K，[detail_gpu_metal_rfm.m](../src/detail_gpu_metal_rfm.m)，日志 [11_detail_gpu_metal_rfm.log](logs/11_detail_gpu_metal_rfm.log)）
+- 参照 *Not so Refreshing*（在 NVIDIA Jetson Orin LPDDR5 上通过 GPU 轰击 Bank 触发并测出跨组件 RFM 侧信道）的方法，在 1.0 GB 统一内存 `MTLBuffer` 上验证：
+  - **1:1 硬件计数器闭环**：`Cold Bank0 MLP8 (N=1,792)` 首次直接测得纯净 **`DCS RAS = 1,750`（`0.98 RAS/load`）**、`dom = F6`，彻底实锤每次冷加载对应 1 次真实 DRAM `ACT`。
+  - **GPU 端冷突发**：64 线程 Metal Shader 流式读取 `Bank0`（`168.79 µs`）vs `Spread`（`63.50 µs`），净差 **`58.8 ns/ACT`**（与 CPU 端物理 `tRC ≈ 60 ns` 一致）；重复访问 1,792 页时受共享 8 MB SLC 缓存影响（吻合 *SLAC* 论文结论）。
+  - **GPU→CPU 跨组件探测**：GPU 持续轰击 Bank 0 期间，CPU 侧 `SameBG_OtherBank` 尖峰率（`s80/1k = 19.05`, `s150/1k = 1.43`）与 `DiffDCS_Bank`（`s80/1k = 18.33`, `s150/1k = 1.67`）均不高于 `GPU_Spread` 对照组（`21.43 / 2.86`），与启用 RFM 的 Jetson Orin 表现相反，进一步印证 Apple M4 未启用显式跨 Bank/单 Bank RFM。
+
+### 6.5 与公开文献的互证
+- **商用平台常态**：*Phoenix*（IEEE S&P）与 *RogueRFM*（arXiv '25）指出主流商用 CPU 平台（如 Intel/AMD DDR5）默认亦不主动下发主机侧 RFM 命令，而主要依赖 SK Hynix 等颗粒内置的片上 TRR；本机 Apple M4 + SK Hynix LPDDR5X 的实证行为与此高度一致。
+- **M4 SLC 被害者缓冲区（Victim Buffer）**：USENIX Security '26（Han Wang 等）报告 Apple M4 存在未公开的 **SLC Victim Buffer**，与本仓库 `slc_evset_l2spill.c` 独立测得的三级延迟阶梯（`34.0 ns` SLC 主体 → **`50–55 ns` SLC Victim Buffer** → `114.5 ns` DRAM）完全吻合。

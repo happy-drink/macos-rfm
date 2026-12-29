@@ -1,0 +1,20 @@
+[STAGE 0] Seed (M=192, 3 reps): p50=126.6 p98=142.4 p99.5=189.5 ns | cut=170.9 | clique=5
+[STAGE 0] Done in 6.45s (ctrl=130.1ns sbdr_med=233.3ns): Bank0=1792 | SameBG=154 | DiffDCS=256 | Spread=1792 | 50-pair SBDR=48/50 (96.0%)
+[STAGE 0] Wall-clock & IOReport AMC verification:
+  Cold Bank0 MLP8       : T= 120.69 us | 67.35 ns/load (57.9 ACT/3.9us) | RAS=0 CAS=0 PCPU_RD=0 | dom=F1(RAS=0)
+  Cold Spread MLP8      : T=   6.08 us | 3.40 ns/load (1148.7 ACT/3.9us) | RAS=0 CAS=0 PCPU_RD=0 | dom=F1(RAS=0)
+
+[XCORR: Bank0 vs Bank0 (Sanity)] spikes(T1=283, T2=295) | |dt|<0.25us=240
+  T1 Spike Amplitude (+ns): p10=96.4 p25=112.3 p50=124.4 p75=143.4 p90=156.4 p95=167.0
+  Cross-corr dt = T2 - T1 (-4..+4us, 0.25us bins, peaks >= 6):
+    [-0.25,+0.00):109 [+0.00,+0.25):132
+
+[XCORR: Bank0 vs SameBG_OtherBank] spikes(T1=119, T2=36) | |dt|<0.25us=9
+  T1 Spike Amplitude (+ns): p10=90.1 p25=97.4 p50=116.2 p75=130.5 p90=140.6 p95=145.2
+  Cross-corr dt = T2 - T1 (-4..+4us, 0.25us bins, peaks >= 6):
+    [-0.25,+0.00):9
+
+[XCORR: Bank0 vs DiffDCS_Bank] spikes(T1=176, T2=67) | |dt|<0.25us=9
+  T1 Spike Amplitude (+ns): p10=88.3 p25=94.7 p50=107.5 p75=128.8 p90=143.5 p95=155.3
+  Cross-corr dt = T2 - T1 (-4..+4us, 0.25us bins, peaks >= 6):
+    (none >= 6)

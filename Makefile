@@ -16,7 +16,12 @@ ALL_TARGETS := \
 	$(BIN)/slc_evset_l2spill \
 	$(BIN)/drama_real \
 	$(BIN)/probe_hw \
-	$(BIN)/test_evict_slc
+	$(BIN)/test_evict_slc \
+	$(BIN)/detail_row_policy \
+	$(BIN)/detail_ref_sync \
+	$(BIN)/detail_thermal_trefi \
+	$(BIN)/detail_gpu_metal_rfm \
+	$(BIN)/detail_hot_39us_rfm
 
 .PHONY: all clean
 
@@ -63,6 +68,21 @@ $(BIN)/probe_hw: src/probe_hw.c | $(BIN)
 
 $(BIN)/test_evict_slc: src/test_evict_slc.c | $(BIN)
 	$(CC) $(CFLAGS) $< $(LDFLAGS) -o $@
+
+$(BIN)/detail_row_policy: src/detail_row_policy.c src/rfm_infra.c src/rfm_stage0.c src/rfm_common.h | $(BIN)
+	$(CC) $(CFLAGS) src/detail_row_policy.c src/rfm_infra.c src/rfm_stage0.c $(LDFLAGS) -o $@
+
+$(BIN)/detail_ref_sync: src/detail_ref_sync.c src/rfm_infra.c src/rfm_stage0.c src/rfm_common.h | $(BIN)
+	$(CC) $(CFLAGS) src/detail_ref_sync.c src/rfm_infra.c src/rfm_stage0.c $(LDFLAGS) -o $@
+
+$(BIN)/detail_thermal_trefi: src/detail_thermal_trefi.c src/rfm_long_collect.c src/rfm_infra.c src/rfm_common.h | $(BIN)
+	$(CC) $(CFLAGS) src/detail_thermal_trefi.c src/rfm_long_collect.c src/rfm_infra.c $(LDFLAGS) -o $@
+
+$(BIN)/detail_gpu_metal_rfm: src/detail_gpu_metal_rfm.m src/rfm_infra.c src/rfm_stage0.c src/rfm_common.h | $(BIN)
+	$(CC) $(CFLAGS) -fobjc-arc src/detail_gpu_metal_rfm.m src/rfm_infra.c src/rfm_stage0.c -framework Metal -framework Foundation $(LDFLAGS) -o $@
+
+$(BIN)/detail_hot_39us_rfm: src/detail_hot_39us_rfm.c src/rfm_long_collect.c src/rfm_infra.c src/rfm_common.h | $(BIN)
+	$(CC) $(CFLAGS) src/detail_hot_39us_rfm.c src/rfm_long_collect.c src/rfm_infra.c $(LDFLAGS) -o $@
 
 clean:
 	rm -rf $(BIN)

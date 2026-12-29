@@ -1,0 +1,26 @@
+[COLLECT] Seed M=192: p50=126.3 p99.5=188.3 | clique=5
+[COLLECT] Done in 7.82s: Bank0=6144 | Spread=6144 | 50-pair SBDR=50/50 (100.0%)
+
+================ TEST L1: 6-Thread Push to 3.90us (1x Standard tREFI) ================
+  Heat t= 0s     | p50=116.1ns p99=218.5ns | REFpb = 9.759 us (27/ 44 hits)
+  Heat t= 5s     | p50=117.9ns p99=228.1ns | REFpb = 6.627 us (41/ 75 hits)
+  Heat t=10s     | p50=121.6ns p99=238.6ns | REFpb = 6.651 us (50/ 77 hits)
+  Heat t=15s     | p50=121.0ns p99=241.7ns | REFpb = 6.645 us (74/ 82 hits)
+  Heat t=20s     | p50=121.4ns p99=250.4ns | REFpb = 5.052 us (63/107 hits)
+  Heat t=25s     | p50=118.3ns p99=237.1ns | REFpb = 5.043 us (68/111 hits)
+  Heat t=30s     | p50=117.2ns p99=238.3ns | REFpb = 5.049 us (82/107 hits)
+  Heat t=35s     | p50=117.4ns p99=242.2ns | REFpb = 5.027 us (72/103 hits)
+
+================ TEST L2: Hot-State Bank0(6144) Q1..Q4 Check (at REFpb=5.027us) ================
+  Hot Bank0 N= 256: T_p50=  17.27 us (67.45 ns/ACT)
+  Hot Bank0 N=1536: T_p50=  97.47 us (63.46 ns/ACT)
+  Hot Bank0 N=3072: T_p50= 199.23 us (64.85 ns/ACT)
+  Hot Bank0 N=4608: T_p50= 297.88 us (64.64 ns/ACT)
+  Hot Bank0 N=6144: T_p50= 400.52 us (65.19 ns/ACT)
+  [Hot Quarter Slopes] Q1=62.66 | Q2=66.25 | Q3=64.23 | Q4=66.82 ns/ACT
+
+================ TEST L3: Clean F6 Cooldown Recovery Curve (0s -> 20s) ================
+  Cool + 5s      | p50=167.8ns p99=278.2ns | REFpb = 7.760 us (19/ 55 hits)
+  Cool +10s      | p50=185.0ns p99=322.6ns | REFpb = 7.759 us (18/ 53 hits)
+  Cool +15s      | p50=169.8ns p99=358.4ns | REFpb = 2.214 us (16/ 49 hits)
+  Cool +20s      | p50=189.5ns p99=336.3ns | REFpb = 2.220 us ( 7/ 22 hits)

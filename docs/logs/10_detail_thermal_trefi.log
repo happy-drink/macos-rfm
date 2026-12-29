@@ -1,0 +1,28 @@
+[COLLECT] Seed M=192: p50=126.7 p99.5=189.0 | clique=6
+[COLLECT] Done in 8.12s: Bank0=6144 | Spread=6144 | 50-pair SBDR=46/50 (92.0%)
+
+================ TEST J1: 4-Thread Thermal Warmup REFpb Curve (0s -> 20s) ================
+  Heat t= 0.0s   | p50=117.4ns p99=236.8ns | REFpb peak = 1.673 us (12/ 77 hits in +-0.35us)
+  Heat t= 2.5s   | p50=118.1ns p99=236.4ns | REFpb peak = 6.638 us (48/ 87 hits in +-0.35us)
+  Heat t= 5.0s   | p50=118.0ns p99=233.4ns | REFpb peak = 6.683 us (51/ 77 hits in +-0.35us)
+  Heat t= 7.5s   | p50=115.6ns p99=225.4ns | REFpb peak = 6.645 us (33/ 59 hits in +-0.35us)
+  Heat t=10.0s   | p50=120.3ns p99=236.3ns | REFpb peak = 6.636 us (69/ 91 hits in +-0.35us)
+  Heat t=12.5s   | p50=118.0ns p99=234.7ns | REFpb peak = 6.587 us (43/ 78 hits in +-0.35us)
+  Heat t=15.0s   | p50=118.1ns p99=232.3ns | REFpb peak = 6.594 us (39/ 81 hits in +-0.35us)
+  Heat t=17.5s   | p50=116.7ns p99=241.9ns | REFpb peak = 5.034 us (93/119 hits in +-0.35us)
+  Heat t=20.0s   | p50=117.5ns p99=237.3ns | REFpb peak = 5.028 us (81/120 hits in +-0.35us)
+
+================ TEST J2: Peak-Temp Bank0(6144) Q1..Q4 RFM Check ================
+  PeakTemp Bank0 N= 256: T_p50=  17.54 us (68.52 ns/ACT)
+  PeakTemp Bank0 N=1536: T_p50=  99.89 us (65.03 ns/ACT)
+  PeakTemp Bank0 N=3072: T_p50= 198.37 us (64.57 ns/ACT)
+  PeakTemp Bank0 N=4608: T_p50= 297.57 us (64.58 ns/ACT)
+  PeakTemp Bank0 N=6144: T_p50= 398.69 us (64.89 ns/ACT)
+  [PeakTemp Quarter Slopes] Q1=64.33 | Q2=64.12 | Q3=64.58 | Q4=65.83 ns/ACT
+
+================ TEST J3: Cooldown REFpb Recovery Curve (0s -> 15s) ================
+  Cool + 3s      | p50=221.1ns p99=617.2ns | REFpb peak = 1.738 us (15/ 47 hits in +-0.35us)
+  Cool + 6s      | p50=203.7ns p99=439.3ns | REFpb peak = 1.617 us ( 6/ 45 hits in +-0.35us)
+  Cool + 9s      | p50=228.1ns p99=432.4ns | REFpb peak = 1.716 us (15/ 61 hits in +-0.35us)
+  Cool +12s      | p50=230.7ns p99=372.4ns | REFpb peak = 7.814 us ( 7/ 21 hits in +-0.35us)
+  Cool +15s      | p50=218.0ns p99=431.8ns | REFpb peak = 1.647 us ( 5/ 37 hits in +-0.35us)

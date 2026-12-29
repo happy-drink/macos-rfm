@@ -1,0 +1,32 @@
+[GPU RFM] Metal Device: Apple M4 | UnifiedMem=1
+[STAGE 0] Seed (M=192, 3 reps): p50=126.8 p98=142.2 p99.5=189.3 ns | cut=171.2 | clique=6
+[STAGE 0] Done in 5.75s (ctrl=130.2ns sbdr_med=233.3ns): Bank0=1792 | SameBG=140 | DiffDCS=256 | Spread=1792 | 50-pair SBDR=50/50 (100.0%)
+[STAGE 0] Wall-clock & IOReport AMC verification:
+  Cold Bank0 MLP8       : T= 123.82 us | 69.10 ns/load (56.4 ACT/3.9us) | RAS=1750 CAS=4416 PCPU_RD=1595392 | dom=F6(RAS=1768)
+  Cold Spread MLP8      : T=   6.38 us | 3.56 ns/load (1096.3 ACT/3.9us) | RAS=664 CAS=1563 PCPU_RD=754688 | dom=F6(RAS=647)
+
+================ TEST K1: Metal GPU Cold Burst Sweep (Bank0 vs Spread, 64 GPU threads) ================
+      N | B0_gpu_us   ns/ACT    dT/dN | SP_gpu_us    ns/ld
+    128 |     20.75   162.11   162.11 |     11.92    93.10
+    256 |     32.12   125.49    88.87 |     18.71    73.08
+    512 |     50.87    99.37    73.24 |     27.50    53.71
+    768 |     70.87    92.29    78.13 |     35.25    45.90
+   1024 |     92.08    89.93    82.85 |     42.00    41.02
+   1280 |    118.75    92.77   104.17 |     48.42    37.83
+   1536 |    149.75    97.49   121.09 |     62.25    40.53
+   1792 |    168.79    94.19    74.38 |     63.50    35.44
+
+================ TEST K2: GPU Repeated 4-Row & 1792-Row Bank0 Bombardment ================
+  GPU 4-Row Bank0 x2000     : GPU_T= 1086.75 us (135.84 ns/access) | RAS=2704 CAS=7209
+  GPU 1792-Row Bank0 x50    : GPU_T=  869.25 us (9.70 ns/access) | RAS=4535 CAS=10741
+  GPU 1792-Row Spread x50   : GPU_T=  776.75 us (8.67 ns/access) | RAS=4907 CAS=10380
+
+================ TEST K3: Cross-Component CPU Probe During GPU Bank0 Bombardment ================
+  [Target = SameBG_OtherBank (140 probes x 15 rounds)]
+    GPU_Idle         | p50=127.0 p90=151.4 p99=206.9 max= 259.5 | s80/1k=  9.52 s150/1k=  0.00
+    GPU_Spread_x80   | p50=137.2 p90=154.2 p99=243.5 max= 321.4 | s80/1k= 21.43 s150/1k=  2.86
+    GPU_Bank0_x80    | p50=137.4 p90=153.0 p99=225.6 max= 302.4 | s80/1k= 19.05 s150/1k=  1.43
+  [Target = DiffDCS_Bank (200 probes x 15 rounds)]
+    GPU_Idle         | p50=127.3 p90=133.6 p99=220.5 max= 285.1 | s80/1k= 13.33 s150/1k=  0.33
+    GPU_Spread_x80   | p50=136.2 p90=148.5 p99=227.1 max= 318.5 | s80/1k= 20.00 s150/1k=  1.33
+    GPU_Bank0_x80    | p50=135.7 p90=159.1 p99=228.1 max= 301.4 | s80/1k= 18.33 s150/1k=  1.67
