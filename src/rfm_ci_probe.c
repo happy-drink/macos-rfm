@@ -22,7 +22,14 @@ typedef struct {
 void ci_evict(CiCtx *c);
 int ci_collect_bank0(CiCtx *c);
 
+static inline void ci_warm_page_tlb_p(uint8_t *addr) {
+    uintptr_t base = (uintptr_t)addr & ~(uintptr_t)(PAGE_SZ - 1);
+    size_t off = (uintptr_t)addr - base;
+    g_sink += *(volatile uint64_t *)(base + ((off < 8192) ? 8192 : 0));
+}
+
 static inline uint64_t ci_single_vct(uint8_t *addr) {
+    ci_warm_page_tlb_p(addr);
     volatile uint64_t *p = (volatile uint64_t *)addr;
     asm volatile("dsb sy\n\tisb" ::: "memory");
     uint64_t a = rdcntvct();

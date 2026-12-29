@@ -36,7 +36,16 @@ void ci_evict(CiCtx *c) {
     asm volatile("dsb sy\n\tisb" ::: "memory");
 }
 
+static inline void ci_warm_page_tlb(uint8_t *addr) {
+    uintptr_t base = (uintptr_t)addr & ~(uintptr_t)(PAGE_SZ - 1);
+    size_t off = (uintptr_t)addr - base;
+    size_t woff = (off < 8192) ? 8192 : 0; // opposite 8KB half of SAME 16KB page (diff DCS!)
+    g_sink += *(volatile uint64_t *)(base + woff);
+}
+
 static inline uint64_t ci_pair_vct(uint8_t *pa_u8, uint8_t *pb_u8) {
+    ci_warm_page_tlb(pa_u8);
+    ci_warm_page_tlb(pb_u8);
     volatile uint64_t *pa = (volatile uint64_t *)pa_u8;
     volatile uint64_t *pb = (volatile uint64_t *)pb_u8;
     asm volatile("dsb sy\n\tisb" ::: "memory");
